@@ -11,7 +11,7 @@ Open-source Spec Ops wave survival fork of Survev (surviv.io-style battle royale
 
 - Fireteam release: **1.7** (final official release)
 - Built on Survev **0.3.12**
-- Discord: https://discord.gg/w2MDPCpYqC
+- Discord: https://discord.gg/vsUKsPFXQa
 
 ## Requirements
 

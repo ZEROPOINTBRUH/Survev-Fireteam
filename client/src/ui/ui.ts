@@ -2060,7 +2060,7 @@ export class UiManager {
             support.append(
                 $("<a/>", {
                     class: "menu-option btn-darken ui-specops-wait-link",
-                    href: "https://discord.gg/w2MDPCpYqC",
+                    href: "https://discord.gg/vsUKsPFXQa",
                     target: "_blank",
                     rel: "noopener",
                     html: this.localization.translate("game-specops-wait-discord"),
