@@ -11,7 +11,7 @@
     "lint": "cd .. && bun run lint"
   },
   "dependencies": {
-    "@taufik-nurrohman/color-picker": "1.4.2",
+    "@taufik-nurrohman/color-picker": "2.4.4",
     "bootstrap": "^4.6.2",
     "ejs": "^4.0.1",
     "hono": "^4.13.16",
