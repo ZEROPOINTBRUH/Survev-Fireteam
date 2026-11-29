@@ -32,7 +32,7 @@
     "pg": "^8.22.0",
     "redis": "^5.12.1",
     "slugify": "^1.6.9",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {

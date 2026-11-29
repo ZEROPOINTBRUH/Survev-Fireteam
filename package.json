@@ -32,7 +32,7 @@
     "dprint": "^0.55.2",
     "http-proxy": "^1.18.1",
     "oxlint": "^1.77.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.2",
     "ws": "^8.21.3"
   },
   "dependencies": {
