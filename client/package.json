@@ -13,7 +13,7 @@
   "dependencies": {
     "@taufik-nurrohman/color-picker": "2.4.4",
     "bootstrap": "^5.3.9",
-    "ejs": "^4.0.1",
+    "ejs": "^7.0.0",
     "hono": "^4.13.16",
     "jquery": "^4.1.0",
     "pixi.js-legacy": "^7.4.3",
