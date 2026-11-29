@@ -15,7 +15,7 @@
     "bootstrap": "^4.6.2",
     "ejs": "^4.0.1",
     "hono": "^4.13.16",
-    "jquery": "^3.7.1",
+    "jquery": "^4.1.0",
     "pixi.js-legacy": "^7.4.3",
     "slugify": "^1.6.9"
   },
