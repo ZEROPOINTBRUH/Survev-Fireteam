@@ -23,7 +23,7 @@
     "@tweakpane/core": "^2.0.5",
     "@types/bun": "^1.4.0",
     "@types/ejs": "^3.1.5",
-    "@types/jquery": "^3.5.34",
+    "@types/jquery": "^4.0.1",
     "@types/ws": "^8.18.1",
     "canvas": "^3.2.3",
     "codefend": "^3.2.0",
