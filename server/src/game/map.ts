@@ -1,6 +1,8 @@
 import { styleText } from "node:util";
 import { type MapDef, MapDefs } from "../../../shared/defs/mapDefs.ts";
-import type { BuildingDef, ObstacleDef, StructureDef } from "../../../shared/defs/mapObjectsTyping.ts";
+import type { BuildingDef } from "../../../shared/defs/mapObjects/buildings/buildingDefs.ts";
+import type { ObstacleDef } from "../../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
+import type { StructureDef } from "../../../shared/defs/mapObjects/structureDefs.ts";
 import { MapObjectDefs } from "../../../shared/defs/register.ts";
 import { GameConfig, MapId, TeamMode } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
@@ -207,7 +209,12 @@ export class GameMap {
     seed!: number;
     msg!: net.MapMsg;
     terrain!: ReturnType<typeof generateTerrain>;
-    riverDescs!: MapRiverData[];
+    riverDescs!: Array<
+        MapRiverData & {
+            noRiverObjs: boolean;
+            aabb?: AABB;
+        }
+    >;
     riverMasks!: Array<Collider>;
     normalRivers!: Array<River & { looped: false }>;
     lakes!: Array<River & { looped: true }>;
@@ -720,6 +727,7 @@ export class GameMap {
                     width: widths[i],
                     points: riverPoints,
                     looped: false,
+                    noRiverObjs: false,
                 });
                 return true;
             });
@@ -1072,11 +1080,12 @@ export class GameMap {
                 stone_03: 0.9,
                 bush_04: 0.4,
             };
-            for (const river of this.terrain.rivers) {
+            for (let i = 0; i < this.terrain.rivers.length; i++) {
+                const river = this.terrain.rivers[i];
+                const desc = this.riverDescs[i];
+                if (desc.noRiverObjs) continue;
                 const riverArea = this.riverAreas.get(river)!.water / 1000;
 
-                // HACK: desert lake shouldn't spawn stones and bushes
-                if (river.looped && this.desertMode) continue;
                 for (const type in riverObjs) {
                     const amount = math.min(riverArea * riverObjs[type], 30);
 
@@ -1935,7 +1944,7 @@ export class GameMap {
         return obstacle;
     }
 
-    genOutfitObstacle(type: string, player: Player) {
+    genOutfitObstacle(type: string, player: Player, scale?: number) {
         const def = MapObjectDefs.typeToDef(type, "obstacle");
 
         const obstacle = new Obstacle(
@@ -1944,7 +1953,7 @@ export class GameMap {
             type,
             player.layer,
             0,
-            def.scale.createMax,
+            scale ?? def.scale.createMax,
             undefined,
             undefined,
             true,
@@ -2042,30 +2051,8 @@ export class GameMap {
             if (obj) building.childObjects.push(obj);
         }
 
-        for (const patch of def.mapGroundPatches ?? []) {
-            if (patch.bound.type === collider.Type.Circle) {
-                const worldCenter = math.addAdjust(pos, patch.bound.pos, ori);
-                this.msg.groundPatches.push({
-                    bound: collider.createCircle(worldCenter, patch.bound.rad),
-                    color: patch.color,
-                    roughness: patch.roughness ?? 0,
-                    offsetDist: patch.offsetDist ?? 0,
-                    order: patch.order ?? 0,
-                    useAsMapShape: patch.useAsMapShape ?? true,
-                });
-            } else {
-                this.msg.groundPatches.push({
-                    bound: collider.createAabb(
-                        math.addAdjust(pos, patch.bound.min, ori),
-                        math.addAdjust(pos, patch.bound.max, ori),
-                    ),
-                    color: patch.color,
-                    roughness: patch.roughness ?? 0,
-                    offsetDist: patch.offsetDist ?? 0,
-                    order: patch.order ?? 0,
-                    useAsMapShape: patch.useAsMapShape ?? true,
-                });
-            }
+        if (building.groundPatches !== undefined) {
+            this.msg.groundPatches.push(...building.groundPatches);
         }
 
         this.addBounds(building, !!parentId);
@@ -2084,7 +2071,7 @@ export class GameMap {
 
         ori = ori ?? def.ori ?? util.randomInt(0, 3);
 
-        const structure = new Structure(this.game, type, pos, layer, ori);
+        const structure = new Structure(this.game, type, pos, layer, ori, parentId);
         this.game.objectRegister.register(structure);
         this.structures.push(structure);
 

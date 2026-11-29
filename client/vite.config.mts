@@ -2,12 +2,13 @@ import { Socket } from "node:net";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv, PluginOption, type ServerOptions } from "vite";
 import { getConfig } from "../config.ts";
-import { version } from "../package.json" with { type: "json" };
+import pkgJson from "../package.json" with { type: "json" };
 import { GIT_VERSION } from "../server/src/utils/gitRevision.ts";
 import { stripBlockPlugin } from "../shared/utils/stripBlockPlugin.ts";
 import { atlasBuilderPlugin } from "./atlas-builder/vitePlugin.ts";
 import { codefendPlugin } from "./vite-plugins/codefendPlugin.ts";
 import { ejsPlugin } from "./vite-plugins/ejsPlugin.ts";
+import { svgoPlugin } from "./vite-plugins/svgoPlugin.ts";
 
 // Bun sockets lack Node's destroySoon(); Vite's WS proxy calls it on teardown.
 if (!(Socket.prototype as Socket & { destroySoon?: () => void }).destroySoon) {
@@ -66,12 +67,16 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_DEBUG_CSS_LINK = isDev
         ? `<link href='css/dev.css' rel="stylesheet" />`
         : "";
-    process.env.VITE_GAME_VERSION = version;
+    process.env.VITE_GAME_VERSION = pkgJson.version;
 
     process.env.VITE_SPELLSYNC_PROJECT_ID = Config.secrets.SPELLSYNC_PROJECT_ID;
     process.env.VITE_SPELLSYNC_PUBLIC_TOKEN = Config.secrets.SPELLSYNC_PUBLIC_TOKEN;
 
-    const plugins: PluginOption[] = [ejsPlugin(), ...atlasBuilderPlugin()];
+    const plugins: PluginOption[] = [
+        ejsPlugin(),
+        ...atlasBuilderPlugin(mode === "production"),
+        svgoPlugin(),
+    ];
 
     if (!isDev) {
         plugins.push(codefendPlugin());
@@ -160,7 +165,7 @@ export default defineConfig(({ mode }) => {
         build: {
             target: "es2022",
             chunkSizeWarningLimit: 2000,
-            rollupOptions: {
+            rolldownOptions: {
                 input: {
                     main: resolve(import.meta.dirname, "index.html"),
                     stats: resolve(import.meta.dirname, "stats/index.html"),

@@ -14,7 +14,7 @@ import { v2 } from "../../../shared/utils/v2.ts";
 import { Config } from "../config.ts";
 import { validateUserName } from "../utils/badWords.ts";
 
-import type { Game, JoinTokenData } from "./game.ts";
+import type { Game, JoinTokenData, SpectateTokenData } from "./game.ts";
 import type { GameObject } from "./objects/gameObject.ts";
 import type { MapIndicator } from "./objects/mapIndicator.ts";
 import type { Player } from "./objects/player.ts";
@@ -66,19 +66,7 @@ export class ClientBarn {
         this.msgsToSend.stream.index = 0;
     }
 
-    addClientWithPlayer(socket: ClientSocket<Client>, joinMsg: net.JoinMsg) {
-        const joinData = this.game.joinTokens.get(joinMsg.matchPriv);
-
-        if (!joinData || joinData.expiresAt < Date.now()) {
-            this.game.logger.warn("Client tried to join without or with expired join token");
-            socket.close();
-            if (joinData) {
-                this.game.joinTokens.delete(joinMsg.matchPriv);
-            }
-            return;
-        }
-        this.game.joinTokens.delete(joinMsg.matchPriv);
-
+    addClientWithPlayer(socket: ClientSocket<Client>, joinData: JoinTokenData, joinMsg: net.JoinMsg) {
         if (Config.rateLimitsEnabled) {
             // Cap concurrent sockets per IP/user to the squad size so full
             // Spec Ops lobbies (up to maxSquadSize) can join from the same NAT.
@@ -196,6 +184,28 @@ export class ClientBarn {
         player.group?.checkPlayers();
         player.setGroupStatuses();
         this.game.logger.info(`"${player.name}" reconnected`);
+        return client;
+    }
+
+    addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData) {
+        const obj = this.game.objectRegister.getById(specData.playerId);
+
+        if (!obj || obj.__type !== ObjectType.Player) {
+            socket.close("player_not_found");
+            return;
+        }
+        const player = obj;
+        if (player.dead) {
+            socket.close("player_not_found");
+            return;
+        }
+
+        const client = new Client(this.game, socket, null, "");
+        this.clients.push(client);
+
+        client.specAnon = specData.specAnon;
+        client.noSpecCooldown = specData.noSpecCooldown;
+        client.spectating = player;
 
         return client;
     }
@@ -329,7 +339,27 @@ export class ClientBarn {
         if (!msg) return;
 
         if (type === net.MsgType.Join && !client) {
-            client = this.game.clientBarn.addClientWithPlayer(socket, msg as net.JoinMsg);
+            const joinMsg = msg as net.JoinMsg;
+
+            const joinData = this.game.joinTokens.get(joinMsg.joinToken);
+            if (!joinData || joinData.expiresAt < Date.now()) {
+                this.game.logger.warn("Client tried to join without or with expired join token");
+                socket.close("invalid_token");
+                if (joinData) {
+                    this.game.joinTokens.delete(joinMsg.joinToken);
+                }
+                return;
+            }
+
+            if (joinData) {
+                if (joinData.type === "join") {
+                    client = this.game.clientBarn.addClientWithPlayer(socket, joinData.data, joinMsg);
+                    this.game.joinTokens.delete(joinMsg.joinToken);
+                } else {
+                    client = this.game.clientBarn.addSpectatorClient(socket, joinData.data);
+                }
+            }
+
             return;
         }
 
@@ -431,6 +461,7 @@ export class Client {
     private _specCooldown = 0;
     private _specAction = SpectateAction.None;
     specAnon = false;
+    noSpecCooldown = false;
 
     spectateNewPlayerTicker = 0;
 
@@ -503,7 +534,14 @@ export class Client {
             let newPlayerToSpectate: Player | undefined = undefined;
 
             // switch to a new spectator after 2 seconds if the player we are spectating has died
-            if (this.spectating.dead) {
+            // but don't do it if we are spectating a teammate and our entire team has died
+            // since we need to show the "team eliminated" screen in the client, and switching will hide it
+            const ourTeam = this.player?.team || this.player?.group;
+            const spectatingTeam = this.spectating.team || this.spectating.group;
+            const noAutoSwitch = ourTeam && spectatingTeam && ourTeam.id === spectatingTeam.id
+                && ourTeam.allDeadOrDisconnected;
+
+            if (this.spectating.dead && !noAutoSwitch && !this.game.over) {
                 this.spectateNewPlayerTicker += dt;
                 if (this.spectateNewPlayerTicker > 2) {
                     newPlayerToSpectate = this.getNewPlayerToSpectate();
@@ -526,7 +564,7 @@ export class Client {
 
                 // when spectating teammates we can have a lower cooldown
                 // since it cant be abused to know players positions
-                this._specCooldown = this.shouldSpectateTeam() ? 0.1 : 1;
+                this._specCooldown = this.getSpectateCooldown();
                 this._specAction = SpectateAction.None;
             }
 
@@ -770,14 +808,24 @@ export class Client {
 
         updateMsg.deletedPlayerIds = playerBarn.deletedPlayers;
 
-        if (!minimalSync && playerBarn.playerStatusTicker > playerBarn.playerStatusRate) {
+        if (
+            !minimalSync
+            && (
+                playerBarn.playerStatusTicker > playerBarn.playerStatusRate
+                || (player.group && updateMsg.activePlayerIdDirty)
+            )
+        ) {
             let statuses = player.getPlayerStatus();
             updateMsg.playerStatus = statuses;
             updateMsg.playerStatusDirty = true;
         }
 
-        if (!minimalSync && player.groupStatusDirty) {
-            const teamPlayers = player.group!.players;
+        if (
+            !minimalSync
+            && player.group
+            && (player.groupStatusDirty || updateMsg.activePlayerIdDirty)
+        ) {
+            const teamPlayers = player.group.players;
 
             let statuses: GroupStatus[] = [];
             for (const p of teamPlayers) {
@@ -1002,6 +1050,12 @@ export class Client {
         }
     }
 
+    getSpectateCooldown() {
+        if (this.noSpecCooldown) return 0;
+
+        return this.shouldSpectateTeam() ? 0.1 : 1;
+    }
+
     shouldSpectateTeam() {
         if (!this.player) return false;
 
@@ -1051,8 +1105,9 @@ export class Client {
     getNewPlayerToSpectate(): Player {
         const spectateTeam = this.shouldSpectateTeam();
         let killer: Player | undefined = undefined;
-        if (this.player && !spectateTeam) {
-            killer = this.player.getAliveKiller();
+        const player = this.spectating || this.player;
+        if (player && !spectateTeam) {
+            killer = player.getAliveKiller();
         }
         if (killer) return killer;
         return this.getSpectablePlayers()[0];
@@ -1063,7 +1118,7 @@ export class Client {
 
         switch (spectateMsg.action) {
             case SpectateAction.Begin:
-                if (this.spectating) break;
+                if (this.spectating && !this.spectating.dead) break;
                 this.spectating = this.getNewPlayerToSpectate();
                 break;
             case SpectateAction.Next:

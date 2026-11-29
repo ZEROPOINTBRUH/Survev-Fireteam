@@ -18,7 +18,10 @@ import {
     type FindGamePrivateBody,
     type FindGamePrivateRes,
     type SaveGameBody,
+    type SpectateGamePrivateBody,
+    type SpectateGamePrivateRes,
     zFindGamePrivateBody,
+    zSpectateGamePrivateBody,
 } from "./utils/types.ts";
 
 process.on("uncaughtException", async (err) => {
@@ -36,6 +39,15 @@ class GameServer {
     readonly regionId = Config.gameServer.thisRegion;
 
     readonly manager = new GameProcessManager();
+
+    /** Tunneled match socket. Game ports stay private; the site proxies /g/<port>/play. */
+    private matchPlayUrl(game: { port: number; gameData: { id: string } }): string {
+        const protocol = this.region.https ? "wss" : "ws";
+        const host = this.region.publicAddress || this.region.address;
+        const gamePortUrl = new URL(`${protocol}://${host}/g/${game.port}/play`);
+        gamePortUrl.searchParams.set("gameId", game.gameData.id);
+        return gamePortUrl.toString();
+    }
 
     /** True after a successful secret handshake with the main API host. */
     linkedToApi = false;
@@ -61,6 +73,7 @@ class GameServer {
             difficulty: body.difficulty,
             endless: body.endless,
             contractsEnabled: body.contractsEnabled,
+            squadName: body.squadName,
             playerData: body.playerData,
             gameId: body.gameId,
         });
@@ -70,15 +83,25 @@ class GameServer {
             };
         }
 
-        const protocol = this.region.https ? "wss" : "ws";
-        const host = this.region.publicAddress || this.region.address;
-        // Match WS is tunneled via the site (/g/<port>/play); game ports are not public.
-        const gamePortUrl = new URL(`${protocol}://${host}/g/${game.port}/play`);
-        gamePortUrl.searchParams.set("gameId", game.gameData.id);
-
         return {
-            gameId: game.gameData.id,
-            urls: [gamePortUrl.toString()],
+            urls: [this.matchPlayUrl(game)],
+        };
+    }
+
+    async findGameToSpectate(body: SpectateGamePrivateBody): Promise<SpectateGamePrivateRes> {
+        const data = await this.manager.findGamesWithPlayer(body);
+        return {
+            players: data.map((d) => {
+                return {
+                    gameId: d.game.gameData.id,
+                    mapName: d.game.gameData.mapName,
+                    teamMode: d.game.gameData.teamMode,
+                    data: {
+                        joinToken: d.joinToken,
+                        urls: [this.matchPlayUrl(d.game)],
+                    },
+                };
+            }),
         };
     }
 
@@ -415,6 +438,19 @@ Bun.serve<PingSocketData>({
                 .then((data) => Response.json(data))
                 .catch((error) => {
                     server.logger.warn("/api/find_game error: ", error);
+                    return new Response("400 Bad Request", { status: 400 });
+                });
+        }
+
+        if (req.method === "POST" && url.pathname === "/api/spectate_game") {
+            if (!apiKeysMatch(req.headers.get("survev-api-key"), Config.secrets.SURVEV_API_KEY)) {
+                return forbidden();
+            }
+            return req.json()
+                .then((body) => server.findGameToSpectate(zSpectateGamePrivateBody.parse(body)))
+                .then((data) => Response.json(data))
+                .catch((error) => {
+                    server.logger.warn("/api/spectate_game error: ", error);
                     return new Response("400 Bad Request", { status: 400 });
                 });
         }

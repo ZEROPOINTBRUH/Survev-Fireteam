@@ -1,5 +1,5 @@
 import { type ChildProcess, fork } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { type MapDefKey, MapDefs } from "../../../shared/defs/mapDefs.ts";
 import { pickSpecOpsMapName, specOpsMapMatches } from "../../../shared/defs/maps/specOpsDefs.ts";
@@ -9,8 +9,18 @@ import { util } from "../../../shared/utils/util.ts";
 import { Config, maxPlayersForMap, teamSizeForMode } from "../config.ts";
 import { validateSquadName } from "../utils/badWords.ts";
 import { ServerLogger } from "../utils/logger.ts";
-import { type FindGamePrivateBody, type ServerGameConfig } from "../utils/types.ts";
-import { type GameData, type JoinTokensAppliedMsg, type ProcessMsg, ProcessMsgType } from "./ipcTypes.ts";
+import {
+    type FindGamePrivateBody,
+    type ServerGameConfig,
+    type SpectateGamePrivateBody,
+} from "../utils/types.ts";
+import type { SpectateTokenData } from "./game.ts";
+import {
+    type GameData,
+    type JoinTokensAppliedMsg,
+    type ProcessMsg,
+    ProcessMsgType,
+} from "./ipcTypes.ts";
 
 let procFile: string;
 
@@ -30,7 +40,7 @@ function isProcRunning(proc: { state: ProcState }): boolean {
     return proc.state === ProcState.Running;
 }
 
-class GameProcess {
+export class GameProcess {
     process: ChildProcess;
     port: number;
 
@@ -38,7 +48,7 @@ class GameProcess {
         id: "",
         teamMode: 0 as TeamMode,
         squadSize: Config.maxSquadSize,
-        mapName: "",
+        mapName: "" as MapDefKey,
         canJoin: false,
         browsable: false,
         aliveCount: 0,
@@ -48,6 +58,7 @@ class GameProcess {
         timeRunning: 0,
         difficulty: "regular",
         endless: false,
+        livingPlayers: [],
     };
 
     state = ProcState.Idle;
@@ -215,6 +226,7 @@ class GameProcess {
             timeRunning: 0,
             difficulty: config.difficulty ?? "regular",
             endless: config.endless ?? false,
+            livingPlayers: [],
         };
         this.noFill = false;
         this.state = ProcState.CreatingGame;
@@ -253,6 +265,14 @@ class GameProcess {
             squadName,
         });
         this.manager.schedulePublicGamesSync();
+    }
+
+    addSpectateToken(token: string, data: SpectateTokenData) {
+        this.send({
+            type: ProcessMsgType.AddSpectateToken,
+            token,
+            data,
+        });
     }
 }
 
@@ -353,7 +373,7 @@ export class GameProcessManager {
             }
         }
 
-        const id = randomUUID();
+        const id = crypto.randomUUID();
         if (!gameProc) {
             const port = this.getNextPort();
             if (port === undefined) {
@@ -555,5 +575,41 @@ export class GameProcessManager {
         }
 
         return proc;
+    }
+
+    async findGamesWithPlayer(body: SpectateGamePrivateBody): Promise<{ joinToken: string; game: GameProcess }[]> {
+        const filterFn = (p: GameData["livingPlayers"][0]) => {
+            if (body.filter.type === "user_id") {
+                return p.userId === body.filter.value;
+            } else {
+                return p.name === body.filter.value;
+            }
+        };
+
+        const res = [];
+        for (const proc of this.processes) {
+            if (proc.state !== ProcState.Running) continue;
+
+            for (const player of proc.gameData.livingPlayers) {
+                if (player.disconnected) continue;
+                if (!filterFn(player)) continue;
+
+                // use slightly shorter join tokens for this...
+                // since for the discord bot long URLs make the message run out of characters kinda fast
+                const joinToken = randomBytes(16).toString("base64url");
+                proc.addSpectateToken(joinToken, {
+                    playerId: player.id,
+                    specAnon: true,
+                    noSpecCooldown: true,
+                });
+
+                res.push({
+                    joinToken,
+                    game: proc,
+                });
+            }
+        }
+
+        return res;
     }
 }

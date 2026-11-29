@@ -158,6 +158,14 @@ class ServerGame extends Game {
             timeRunning: this.timeRunning,
             difficulty: this.config.difficulty,
             endless: this.config.endless,
+            livingPlayers: this.playerBarn.livingPlayers.map((p) => {
+                return {
+                    id: p.__id,
+                    userId: p.userId,
+                    name: p.name,
+                    disconnected: p.disconnected,
+                };
+            }),
         });
         if (this.stopped) {
             stopGame();
@@ -282,6 +290,9 @@ process.on("message", (msg: ProcessMsg) => {
                 accepted,
                 pendingJoinTokens: game.pendingJoinTokens(),
             });
+            break;
+        case ProcessMsgType.AddSpectateToken:
+            game.addSpectateToken(msg.token, msg.data);
             break;
     }
 });

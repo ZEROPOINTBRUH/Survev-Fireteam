@@ -23,10 +23,8 @@ export const zFindGameBody = z.object({
 export type FindGameBody = z.infer<typeof zFindGameBody>;
 
 export interface FindGameMatchData {
-    zone: string;
-    gameId: string;
     urls: string[];
-    data: string;
+    joinToken: string;
 }
 
 export const loadoutSchema = z.object({
@@ -69,7 +67,9 @@ export type GameWsDisconnectReason =
     | "host_closed"
     | "invalid_packet"
     | "invalid_protocol"
+    | "invalid_token"
     | "ip_banned"
+    | "player_not_found"
     | "rate_limited"
     | "server_crashed"
     | "server_restart";

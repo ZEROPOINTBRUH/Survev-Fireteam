@@ -127,7 +127,7 @@ app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
         });
     }
 
-    const token = randomUUID();
+    const joinToken = randomUUID();
     let user: UsersTableSelect | null = null;
 
     const sessionId = getCookie(c, "session") ?? null;
@@ -174,7 +174,7 @@ app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
 
     const playerData = await getFindGamePlayerData([
         {
-            token,
+            joinToken,
             userId: user?.id || null,
             ip,
             reclaimPlayerId: body.reclaimPlayerId,
@@ -203,7 +203,7 @@ app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
     return c.json<FindGameResponse>({
         type: "session",
         res: {
-            data: token,
+            data: joinToken,
             findUrl: session.findUrl,
             ticket: session.ticket,
             region: body.region,

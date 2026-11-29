@@ -1,6 +1,6 @@
 {
   "name": "survev",
-  "version": "0.3.12",
+  "version": "0.4.3",
   "type": "module",
   "description": "Open Source Surviv.io Server",
   "scripts": {
@@ -40,7 +40,7 @@
     "hjson": "^3.2.2",
     "tsx": "^4.23.15"
   },
-  "packageManager": "pnpm@11.29.0",
+  "packageManager": "pnpm@12.23.0",
   "workspaces": [
     "server/",
     "shared/",

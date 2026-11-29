@@ -1,12 +1,14 @@
-import type { TeamMode } from "../../../shared/gameConfig";
-import type { FindGamePrivateBody, ServerGameConfig } from "../utils/types";
+import type { MapDefKey } from "../../../shared/defs/mapDefs.ts";
+import type { TeamMode } from "../../../shared/gameConfig.ts";
+import type { FindGamePrivateBody, ServerGameConfig } from "../utils/types.ts";
+import type { SpectateTokenData } from "./game.ts";
 
 export interface GameData {
     id: string;
     teamMode: TeamMode;
     /** Squad cap for this match (2–8). */
     squadSize: number;
-    mapName: string;
+    mapName: MapDefKey;
     canJoin: boolean;
     browsable: boolean;
     aliveCount: number;
@@ -16,6 +18,13 @@ export interface GameData {
     timeRunning: number;
     difficulty?: string;
     endless?: boolean;
+
+    livingPlayers: Array<{
+        id: number;
+        userId: string | null;
+        name: string;
+        disconnected: boolean;
+    }>;
 }
 
 export enum ProcessMsgType {
@@ -24,6 +33,7 @@ export enum ProcessMsgType {
     UpdateData,
     AddJoinToken,
     JoinTokensApplied,
+    AddSpectateToken,
 }
 
 export interface CreateGameMsg {
@@ -53,9 +63,16 @@ export interface JoinTokensAppliedMsg {
     pendingJoinTokens: number;
 }
 
+export interface AddSpectateTokenMsg {
+    type: ProcessMsgType.AddSpectateToken;
+    token: string;
+    data: SpectateTokenData;
+}
+
 export type ProcessMsg =
     | CreateGameMsg
     | KeepAliveMsg
     | UpdateDataMsg
     | AddJoinTokenMsg
-    | JoinTokensAppliedMsg;
+    | JoinTokensAppliedMsg
+    | AddSpectateTokenMsg;

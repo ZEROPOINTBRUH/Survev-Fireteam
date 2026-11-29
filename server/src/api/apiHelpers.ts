@@ -45,7 +45,7 @@ export async function verifyTurnsStile(token: string, ip: string): Promise<boole
 export async function getFindGamePlayerData(
     players: Pick<
         FindGamePrivateBody["playerData"][number],
-        "token" | "userId" | "ip" | "reclaimPlayerId"
+        "joinToken" | "userId" | "ip" | "reclaimPlayerId"
     >[],
 ): Promise<FindGamePrivateBody["playerData"]> {
     const userIds = [
@@ -77,8 +77,8 @@ export async function getFindGamePlayerData(
         accountData = Object.fromEntries(query.map((r) => [r.userId, r]));
     }
 
-    return players.map(({ token, userId, ip, reclaimPlayerId }) => ({
-        token,
+    return players.map(({ joinToken, userId, ip, reclaimPlayerId }) => ({
+        joinToken,
         userId,
         ip,
         reclaimPlayerId,

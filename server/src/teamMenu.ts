@@ -460,7 +460,7 @@ class Room {
                 const token = randomUUID();
                 tokenMap.set(player, token);
                 return {
-                    token,
+                    joinToken: token,
                     userId: player.userId,
                     ip: player.ip,
                     reclaimPlayerId: player.reclaimPlayerId,
@@ -512,7 +512,20 @@ class Room {
             return false;
         }
 
-        this.activeMatch = { gameId: res.gameId, urls: res.urls };
+        const playUrl = res.urls[0];
+        let gameId = "";
+        if (playUrl) {
+            try {
+                gameId = new URL(playUrl).searchParams.get("gameId") ?? "";
+            } catch {
+                gameId = "";
+            }
+        }
+        if (!gameId) {
+            this.data.lastError = "find_game_error";
+            return false;
+        }
+        this.activeMatch = { gameId, urls: res.urls };
         this.data.lastError = undefined;
 
         for (const player of joining) {
@@ -523,9 +536,7 @@ class Room {
             }
             player.inGame = true;
             player.send("joinGame", {
-                zone: "",
-                data: token,
-                gameId: res.gameId,
+                joinToken: token,
                 urls: res.urls,
             });
         }

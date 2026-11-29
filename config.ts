@@ -704,7 +704,7 @@ export function getConfig(isProduction: boolean, dir: string) {
         ],
         mapName: "specops",
         clientTheme: "main",
-        passType: "pass_survivr1",
+        passType: "pass_survivr2",
         maxSquadSize: 4,
         difficulty: "regular",
         endless: false,

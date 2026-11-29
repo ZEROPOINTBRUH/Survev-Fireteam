@@ -2,7 +2,6 @@ import type { AtlasDef } from "../atlasDefs.ts";
 import { BuildingSprites } from "./buildings.ts";
 
 export const SharedAtlas: AtlasDef = {
-    compress: true,
     images: [
         ...BuildingSprites.bank,
         ...BuildingSprites.barn,
@@ -21,6 +20,10 @@ export const SharedAtlas: AtlasDef = {
         ...BuildingSprites.bunker_conch,
         ...BuildingSprites.bunker_egg,
         ...BuildingSprites.bunker_storm,
+
+        // planes
+        "map/map-plane-01.svg",
+        "map/map-plane-02.svg",
 
         // generic bunker sprites
         "map/map-bunker-generic-ceiling-01.svg",
@@ -43,8 +46,13 @@ export const SharedAtlas: AtlasDef = {
         "map/map-barrel-02.svg",
         "map/map-barrel-03.svg",
         "map/map-barrel-04.svg",
+        "map/map-barrel-res-01.svg",
         "map/map-barrel-res-02.svg",
         "map/map-barrel-res-03.svg",
+
+        "map/map-bush-01.svg",
+        "map/map-bush-03.svg",
+        "map/map-bush-04.svg",
 
         "map/map-bathrocks-01.svg",
         "map/map-bed-01.svg",
@@ -160,6 +168,12 @@ export const SharedAtlas: AtlasDef = {
 
         "map/map-grill-01.svg",
 
+        "map/map-gun-mount-01.svg",
+        "map/map-gun-mount-02.svg",
+        "map/map-gun-mount-03.svg",
+        "map/map-gun-mount-04.svg",
+        "map/map-gun-mount-05.svg",
+
         "map/map-hedgehog-01.svg",
         "map/map-hut-res-01.svg",
         "map/map-locker-01.svg",
@@ -249,7 +263,7 @@ export const SharedAtlas: AtlasDef = {
 
         "map/map-vat-01.svg",
         "map/map-vat-02.svg",
-        "map/map-vat-res.svg",
+        "map/map-vat-res-01.svg",
 
         "map/map-vending-res.svg",
         "map/map-vending-soda-01.svg",
@@ -291,6 +305,8 @@ export const SharedAtlas: AtlasDef = {
         "map/map-wall-glass-12-2.svg",
         "map/map-wall-glass-12.svg",
         "map/map-wall-glass-13.svg",
+        "map/map-wall-glass-1x19.svg",
+        "map/map-wall-glass-1x23.svg",
         "map/map-wall-outhouse-bot.svg",
         "map/map-wall-outhouse-side.svg",
         "map/map-wall-outhouse-top.svg",

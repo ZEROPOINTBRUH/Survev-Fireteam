@@ -9,9 +9,9 @@
     "register-commands": "tsx src/register-commands.ts"
   },
   "dependencies": {
-    "discord.js": "^14.27.0",
-    "hono": "^4.13.16",
-    "tsx": "^4.23.5",
-    "zod": "^4.6.6"
+    "discord.js": "^14.28.1",
+    "hono": "^4.13.19",
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
   }
 }

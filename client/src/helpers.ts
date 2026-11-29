@@ -1,11 +1,8 @@
-import $ from "jquery";
-
 import type { MeleeDef } from "../../shared/defs/gameObjects/meleeDefs.ts";
 import { type MapDefKey, MapDefs } from "../../shared/defs/mapDefs.ts";
 import { GameObjectDefs } from "../../shared/defs/register.ts";
 import * as net from "../../shared/net/net.ts";
 import { util } from "../../shared/utils/util.ts";
-import { device } from "./device.ts";
 
 const truncateCanvas = document.createElement("canvas");
 
@@ -85,6 +82,11 @@ export const helpers = {
             .replace(/</g, "&lt;")
             .replace(/>/g, "&gt;");
     },
+    measureText(str: string, font: string) {
+        const context = truncateCanvas.getContext("2d")!;
+        context.font = font;
+        return context.measureText(str).width;
+    },
     truncateString: function(str: string, font: string, maxWidthPixels: number) {
         const context = truncateCanvas.getContext("2d")!;
         context.font = font;
@@ -128,32 +130,10 @@ export const helpers = {
             elem.webkitRequestFullscreen?.();
         }
     },
-    copyTextToClipboard: function(text: string) {
-        try {
-            const $temp = $<HTMLInputElement>("<input>");
-            $("body").append($temp);
-            $temp.val(text);
-
-            if (device.os == "ios") {
-                const el = $temp.get(0)!;
-                const editable = el.contentEditable;
-                const readOnly = el.readOnly;
-                el.contentEditable = "true";
-                el.readOnly = true;
-                const range = document.createRange();
-                range.selectNodeContents(el);
-                const sel = window.getSelection()!;
-                sel.removeAllRanges();
-                sel.addRange(range);
-                el.setSelectionRange(0, 999999);
-                el.contentEditable = editable;
-                el.readOnly = readOnly;
-            } else {
-                $temp.trigger("select");
-            }
-            document.execCommand("copy");
-            $temp.remove();
-        } catch (_e) {}
+    copyTextToClipboard: async function(text: string) {
+        navigator.clipboard.writeText(text).catch(err => {
+            console.error("Failed to copy text to clipboard", err);
+        });
     },
     formatTime(time: number) {
         const hours = Math.floor(time / 3600);
@@ -210,10 +190,10 @@ export const helpers = {
             case "backpack":
             case "perk":
             case "xp":
-                return `img/loot/${def.lootImg?.sprite.slice(0, -4)}.svg`;
+                return `img/loot/${def.lootImg.sprite.slice(0, -4)}.svg`;
             case "heal_effect":
             case "boost_effect":
-                return `img/particles/${def.texture?.slice(0, -4)}.svg`;
+                return `img/particles/${def.texture.slice(0, -4)}.svg`;
             case "emote":
                 return `img/emotes/${def.texture.slice(0, -4)}.svg`;
             case "crosshair":

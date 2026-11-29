@@ -724,19 +724,31 @@
           </div>
         </div>
         <div id="ui-bottom-center-right" class="js-ui-map-hidden">
-          <div id="ui-armor-helmet" class="ui-armor-counter ui-outline-hover">
+          <div id="ui-armor-helmet" class="ui-armor-counter ui-outline-hover tooltip-perk">
             <div class="ui-armor-counter-inner"></div>
             <div class="ui-armor-level"></div>
+            <div class="tooltip-text tooltip-shifted">
+              <div class="tooltip-title"></div>
+              <div class="tooltip-desc"></div>
+            </div>
             <img class="ui-armor-image ui-loot-image" src="">
           </div>
-          <div id="ui-armor-chest" class="ui-armor-counter ui-outline-hover">
+          <div id="ui-armor-chest" class="ui-armor-counter ui-outline-hover tooltip-perk">
             <div class="ui-armor-counter-inner"></div>
             <div class="ui-armor-level"></div>
+            <div class="tooltip-text tooltip-shifted">
+              <div class="tooltip-title"></div>
+              <div class="tooltip-desc"></div>
+            </div>
             <img class="ui-armor-image ui-loot-image" src="">
           </div>
-          <div id="ui-armor-backpack" class="ui-armor-counter">
+          <div id="ui-armor-backpack" class="ui-armor-counter tooltip-perk">
             <div class="ui-armor-counter-inner"></div>
             <div class="ui-armor-level"></div>
+            <div class="tooltip-text tooltip-shifted">
+              <div class="tooltip-title"></div>
+              <div class="tooltip-desc"></div>
+            </div>
             <img class="ui-armor-image ui-loot-image" src="">
           </div>
         </div>
@@ -1101,6 +1113,7 @@
                   <a href="https://discord.gg/vsUKsPFXQa" target="_blank" rel="noopener" class="specops-footer-btn btn-darken menu-option" data-l10n="index-discord">Discord</a>
                   <a href="https://github.com/ZEROPOINTBRUH/Survev-Fireteam" target="_blank" rel="noopener" class="specops-footer-btn btn-darken menu-option" data-l10n="index-github">GitHub</a>
                   <a href="https://ko-fi.com/zeropointbruh" target="_blank" rel="noopener" class="specops-footer-btn btn-darken menu-option" data-l10n="index-kofi">Ko-fi</a>
+                  <a href="https://survev.wiki.gg/" target="_blank" rel="noopener" class="specops-footer-btn btn-darken menu-option">Wiki</a>
                 </div>
                 <div id="start-help" class="specops-help-drawer">
                   <h3 data-l10n="index-specops-how-title">How it works</h3>
@@ -1325,7 +1338,10 @@
                         <div class="pass-quest-refresh-cancel btn-pass-quest-refresh"></div>
                       </div>
                       <div class="pass-quest-info">
-                        <div class="pass-quest-desc"></div>
+                        <div class="pass-quest-desc-container">
+                          <span class="pass-quest-icon"></span>
+                          <span class="pass-quest-desc"></span>
+                        </div>
                         <div class="pass-quest-xp"></div>
                         <div class="pass-quest-refresh"></div>
                         <div class="pass-quest-progress">
@@ -1351,7 +1367,10 @@
                         <div class="pass-quest-refresh-cancel btn-pass-quest-refresh"></div>
                       </div>
                       <div class="pass-quest-info">
-                        <div class="pass-quest-desc"></div>
+                        <div class="pass-quest-desc-container">
+                          <span class="pass-quest-icon"></span>
+                          <span class="pass-quest-desc"></span>
+                        </div>
                         <div class="pass-quest-xp"></div>
                         <div class="pass-quest-refresh"></div>
                         <div class="pass-quest-progress">
@@ -1374,7 +1393,26 @@
                 <div id="news-block" class="menu-block">
                   <div id="news">
                     <h3 class="news-header">What's New!</h3>
-                     <div id="news-current" data-date="2026-09-10">
+                     <div id="news-current" data-date="2026-09-25">
+                      <small class="news-date">September 25th, 2026</small>
+                      <p class="news-paragraph"><strong>Cloud Nine</strong></p>
+                      <p class="news-paragraph">Savannah has returned, along with the uncovering of an extremely old and bloody <span class="highlight">Cloud Bunker</span>.</p>
+                      <p class="news-paragraph">Within the bunker's depths lies an unfinished <span class="highlight">backpack</span> prototype, capable of harnessing the (possibly unstable) power of any two perks of your choosing.</p>
+                    </div>
+                    <div data-date="2026-09-08">
+                      <small class="news-date">September 8th, 2026</small>
+                      <p class="news-paragraph"><strong>Cosmetic Craze</strong></p>
+                      <p class="news-paragraph"><span class="highlight">Survevr Pass 2</span> has arrived to the island with a new batch of over 20 cosmetics, some being community creations! For a full list of cosmetics, check out the <a href="https://survev.wiki.gg/wiki/Survevr_Passes#Survevr_Pass_2" target="_blank" rel="noopener">wiki</a>.</p>
+                      <p class="news-paragraph">To help obtain these cosmetics, the quest system has been expanded on, adding over 30 new quests and a new quest difficulty, with some quests only accessible during certain LTMs.</p>
+                      <p class="news-paragraph">In addition, <span class="highlight">Potato vs. Tomato</span> will be making an appearance on the first weekend of every <span class="highlight">Factions</span> run from now on!</p>
+                    </div>
+                    <div data-date="2026-08-24">
+                      <small class="news-date">August 24th, 2026</small>
+                      <p class="news-paragraph"><strong>Classy (or not) Combat</strong></p>
+                      <p class="news-paragraph">It's time for another round of Project: COBALT! Fight with your favourite class, such as a now stronger Assault, or drop your class entirely on your quest for the chicken dinner...</p>
+                      <p class="news-paragraph">Additionally, be sure to push for your final cosmetics, as Survevr Pass 1 will be coming to a close with the next update! If you need a refresher on what the current pass has in store, check out the <a href="https://survev.wiki.gg/wiki/Survevr_Passes#Survevr_Pass_1" target="_blank" rel="noopener">wiki</a>.</p>
+                    </div>
+                     <div data-date="2026-09-10">
                       <small class="news-date">September 10th, 2026</small>
                       <p class="news-paragraph"><strong>Fireteam 1.7 — Final official release</strong></p>
                       <p class="news-paragraph">We have finally made an <span class="highlight">official Discord community</span> for Survev Fireteam players. Please feel free to join: <a href="https://discord.gg/vsUKsPFXQa" target="_blank" rel="noopener">discord.gg/w2MDPCpYqC</a>.</p>
@@ -1913,7 +1951,7 @@
       // load a cached background image as earlier as possible
       // so we dont have to wait for API to reply to show a background
       const config = JSON.parse(localStorage.getItem("surviv_config") || "{}");
-      const bgImg = config.cachedBgImg || "img/main_splash.png";
+      const bgImg = config.cachedBgImg || "img/splashes/main.webp";
       const bg = document.getElementById("background");
       if (bg) {
           bg.style.backgroundImage = `url(${bgImg})`;

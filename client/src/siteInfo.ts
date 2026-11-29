@@ -248,10 +248,17 @@ export class SiteInfo {
                     .attr("href", this.info.youtube.link)
                     .html(this.info.youtube.name);
             }
-            featuredYoutuberElem.css(
-                "display",
-                displayYoutuber ? "block" : "none",
-            );
+            featuredYoutuberElem.css("display", displayYoutuber ? "block" : "none");
+
+            const mapDef = MapDefs[this.info.clientTheme];
+            if (mapDef) {
+                this.config.set("clientTheme", this.info.clientTheme);
+                this.config.set("cachedBgImg", mapDef.desc.backgroundImg);
+                const bg = document.getElementById("background");
+                if (bg) {
+                    bg.style.backgroundImage = `url(${mapDef.desc.backgroundImg})`;
+                }
+            }
         }
     }
 }

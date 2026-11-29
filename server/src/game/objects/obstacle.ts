@@ -1,3 +1,4 @@
+import { PerkProperties } from "../../../../shared/defs/gameObjects/perkDefs.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../../shared/defs/register.ts";
 import { DamageType, GameConfig } from "../../../../shared/gameConfig.ts";
 import { ObjectType } from "../../../../shared/net/objectSerializeFns.ts";
@@ -57,7 +58,6 @@ export class Obstacle extends BaseGameObject {
         open: boolean;
         canUse: boolean;
         locked: boolean;
-        hinge: Vec2;
         closedOri: number;
         closedPos: Vec2;
         openOneWay: number;
@@ -190,7 +190,6 @@ export class Obstacle extends BaseGameObject {
             this.door = {
                 open: false,
                 canUse: def.door.canUse,
-                hinge: def.hinge!,
                 closedPos: v2.copy(this.pos),
                 closedOri: this.ori,
                 openDelay: def.door.openDelay ?? 0,
@@ -246,6 +245,7 @@ export class Obstacle extends BaseGameObject {
                         this.door
                         && this.door.open
                         && this.door.autoClose
+                        && !this.delayedDoorInteraction.lock
                         && this.checkNearByPlayers()
                     )
                 ) {
@@ -274,9 +274,12 @@ export class Obstacle extends BaseGameObject {
                     }
 
                     if (this.door && this.delayedDoorInteraction.lock) {
-                        const couldUse = this.door.canUse;
+                        const locked = this.door.locked;
+                        const canUse = this.door.canUse;
                         this.door.canUse = this.delayedDoorInteraction.lock === "unlock";
-                        if (couldUse !== this.door.canUse) {
+                        this.door.locked = !this.door.canUse;
+
+                        if (locked !== this.door.locked || canUse !== this.door.canUse) {
                             this.setDirty();
                         }
                     }
@@ -328,6 +331,7 @@ export class Obstacle extends BaseGameObject {
             if (this.useExpirationTicker < 0 && this.memorizedDoorState && this.isDoor) {
                 this.setDoorState(this.memorizedDoorState.open, undefined, this.memorizedDoorState.useDir);
                 this.door!.canUse = this.memorizedDoorState.canUse;
+                this.door!.locked = !this.door!.canUse;
                 this.setDirty();
             }
         }
@@ -488,13 +492,20 @@ export class Obstacle extends BaseGameObject {
 
         if (params.source?.__type === ObjectType.Player) {
             params.source.questManager.trackEvent("destruction", {
-                objectType: this.type,
+                obstacleType: this.type,
+                obstacleCategory: def.category,
+                mode: this.game.teamMode,
+                role: params.source.role,
+                weaponType: params.weaponSourceType ?? params.gameSourceType ?? "",
             });
         }
 
         if (def.airdropCrate && this.interactedBy) {
-            this.interactedBy.questManager.trackEvent("item_used", {
-                itemType: "airdrop_crate",
+            this.interactedBy.questManager.trackEvent("airdrop_unlocked", {
+                obstacleType: this.type,
+                obstacleCategory: def.category,
+                mode: this.game.teamMode,
+                role: this.interactedBy.role,
             });
         }
 
@@ -546,24 +557,14 @@ export class Obstacle extends BaseGameObject {
             params.source?.__type === ObjectType.Player
             && params.source.hasPerk("scavenger")
         ) {
-            lootTablesOrItems.push({
-                tier: "tier_world",
-                min: 1,
-                max: 1,
-                props: {},
-            });
+            lootTablesOrItems.push(PerkProperties.scavenger.lootTableConf);
         }
 
         if (
             params.source?.__type === ObjectType.Player
             && params.source.hasPerk("scavenger_adv")
         ) {
-            lootTablesOrItems.push({
-                tier: "tier_scavenger_adv",
-                min: 1,
-                max: 1,
-                props: {},
-            });
+            lootTablesOrItems.push(PerkProperties.scavenger_adv.lootTableConf);
         }
 
         // cobalt class pod logic
@@ -692,6 +693,14 @@ export class Obstacle extends BaseGameObject {
 
                 if (coldet.test(this.collider, collision)) {
                     obj.kill(params);
+                }
+            }
+        }
+
+        if (def.isDecalAnchor && this.parentBuilding) {
+            for (const obj of this.parentBuilding.childObjects) {
+                if (obj.__type === ObjectType.Decal && v2.eq(obj.pos, this.pos, 0.01)) {
+                    obj.lifeTime = 0;
                 }
             }
         }

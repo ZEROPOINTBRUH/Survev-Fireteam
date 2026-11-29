@@ -1,6 +1,6 @@
 import { and, count, eq, gte, inArray, ne, type SQL, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { TeamMode } from "../../../../../shared/gameConfig.ts";
+import { MapId, TeamMode } from "../../../../../shared/gameConfig.ts";
 import {
     type LeaderboardRequest,
     type LeaderboardResponse,
@@ -46,7 +46,8 @@ leaderboardRouter.post(
             return c.json<LeaderboardResponse[]>(data, 200);
         }
 
-        const { type, teamMode } = params;        const cachedResult = await leaderboardCache.get(params);
+        const { type, teamMode, mapId } = params;
+        const cachedResult = await leaderboardCache.get(params);
 
         if (cachedResult) {
             server.logger.debug(
@@ -56,7 +57,10 @@ leaderboardRouter.post(
         }
 
         const startTime = performance.now();
-        const data = (type === "most_kills" && teamMode != TeamMode.Solo)
+
+        const isFaction = mapId === MapId.Faction || mapId === MapId.FactionPotato;
+
+        const data = type === "most_kills" && teamMode !== TeamMode.Solo && !isFaction
             ? await multiplePlayersQuery(params)
             : await soloLeaderboardQuery(params);
         logQueryPerformance(startTime, params);
@@ -125,6 +129,7 @@ async function soloLeaderboardQuery(params: LeaderboardRequest) {
             matchDataTable.teamMode,
             usernameQuery,
             sql`${type === "most_kills" ? matchDataTable.kills : ""}`,
+            sql`${type === "most_kills" ? matchDataTable.gameId : ""}`,
         )
         .having(gte(count(sql`DISTINCT(match_data.game_id)`), minGames))
         .orderBy(sql`val DESC`);

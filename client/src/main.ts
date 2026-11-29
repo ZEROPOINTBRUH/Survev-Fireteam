@@ -17,7 +17,7 @@ import { Account } from "./account.ts";
 import { Ambiance } from "./ambiance.ts";
 import { api } from "./api.ts";
 import { AudioManager } from "./audioManager.ts";
-import { ConfigManager, type ConfigType } from "./config.ts";
+import { type ConfigKey, ConfigManager, type ConfigType } from "./config.ts";
 import { device } from "./device.ts";
 import { errorLogManager } from "./errorLogs.ts";
 import { Game } from "./game.ts";
@@ -72,6 +72,16 @@ import { loadStaticDomImages } from "./ui/ui2.ts";
 import { setupMenuGamepad } from "./menuGamepadSetup.ts";
 import { focusGameCanvas, requestSteamDeckFullscreen, setupSteamDeck } from "./steamDeck.ts";
 
+/** Upstream join token plus Fireteam session and rejoin fields. */
+interface GameJoinData {
+    urls: string[];
+    joinToken: string;
+    zone?: string;
+    gameId?: string;
+    /** findUrl session token. Same value as joinToken when both are set. */
+    data?: string;
+}
+
 export class Application {
     nameInput = $("#player-name-input-solo");
     serverSelect = $("#server-select-main");
@@ -117,7 +127,7 @@ export class Application {
     serverBrowser!: ServerBrowser;
     menuLeaderboard!: MenuLeaderboard;
 
-    pixi: PIXI.Application<PIXI.ICanvas> | null = null;
+    pixi: PIXI.Application<HTMLCanvasElement> | null = null;
     resourceManager: ResourceManager | null = null;
     input: InputHandler | null = null;
     inputBinds: InputBinds | null = null;
@@ -404,7 +414,7 @@ export class Application {
             }
 
             const createPixiApplication = (forceCanvas: boolean) => {
-                return new PIXI.Application({
+                return new PIXI.Application<HTMLCanvasElement>({
                     width: window.innerWidth,
                     height: window.innerHeight,
                     view: domCanvas,
@@ -462,6 +472,7 @@ export class Application {
                 this.errorMessage = errMsg ? this.getErrorString(errMsg, "host_closed") : "";
                 this.teamMenu.onGameComplete(this.errorMessage);
                 this.ambience.onGameComplete(this.audioManager);
+                this.ambience.setMap(this.siteInfo?.info?.clientTheme || "main", this.audioManager);
                 this.setAppActive(true);
                 this.setPlayLockout(false);
                 this.menuLeaderboard.start();
@@ -509,6 +520,15 @@ export class Application {
                 this.inputBinds,
                 this.account,
             );
+
+            if (this.pixi.renderer.type === PIXI.RENDERER_TYPE.WEBGL) {
+                this.pixi.view.addEventListener("webglcontextrestored", () => {
+                    if (this.game?.initialized && this.game.m_map.mapLoaded) {
+                        this.game.m_map.renderMap(this.pixi!.renderer, false);
+                    }
+                });
+            }
+
             this.loadoutMenu.loadoutDisplay = this.loadoutDisplay;
             this.onResize();
             this.setupRejoinUi();
@@ -521,6 +541,8 @@ export class Application {
             this.setupCommunityAnnouncement();
 
             SDK.gameLoadComplete();
+
+            this.tryJoinGameFromParam();
         }
     }
 
@@ -752,7 +774,7 @@ export class Application {
         );
     }
 
-    onConfigModified(key?: string) {
+    onConfigModified(key?: ConfigKey) {
         const muteAudio = this.config.get("muteAudio")!;
         if (muteAudio != this.audioManager.mute) {
             this.muteBtns.removeClass(muteAudio ? "audio-on-icon" : "audio-off-icon");
@@ -802,6 +824,12 @@ export class Application {
             || key == "reduceSmokeFx"
         ) {
             this.applyLiveGraphicsSettings();
+        }
+
+        if (key == "clientTheme") {
+            if (!this.game?.initialized) {
+                this.ambience.setMap(this.config.get("clientTheme") || "main", this.audioManager);
+            }
         }
 
         if (key === "debugHUD") {
@@ -1065,7 +1093,7 @@ export class Application {
         matchArgs: FindGameBody,
         cbs: {
             error: (err: FindGameError) => void;
-            success: (matchData: FindGameMatchData) => void;
+            success: (matchData: GameJoinData) => void;
             ban: (data: FindGameResponse & { type: "banned" }) => void;
         },
     ) {
@@ -1109,7 +1137,19 @@ export class Application {
                 } else if (data.type === "banned") {
                     cbs.ban(data);
                 } else if (data.type === "success") {
-                    cbs.success(data.res);
+                    const res = data.res as FindGameMatchData & {
+                        zone?: string;
+                        gameId?: string;
+                        data?: string;
+                    };
+                    const joinToken = res.joinToken || res.data || "";
+                    cbs.success({
+                        urls: res.urls,
+                        joinToken,
+                        zone: res.zone,
+                        gameId: res.gameId,
+                        data: res.data || joinToken,
+                    });
                 } else if (data.type === "session") {
                     // Complete matchmaking on the region host — master is not involved.
                     const findUrl = api.resolveSessionFindUrl(data.res.findUrl);
@@ -1124,15 +1164,19 @@ export class Application {
                             error?: FindGameError;
                             gameId?: string;
                             urls?: string[];
+                            joinToken?: string;
                         };
                         if (abort.signal.aborted) return;
+                        const session = data.res as typeof data.res & { joinToken?: string };
+                        const joinToken = body.joinToken || session.joinToken || session.data;
                         if (!sessionRes.ok || body.error || !body.gameId || !body.urls) {
                             cbs.error(body.error || "find_game_failed");
                             return;
                         }
                         cbs.success({
-                            zone: "",
-                            data: data.res.data,
+                            zone: session.region || "",
+                            data: joinToken,
+                            joinToken,
                             gameId: body.gameId,
                             urls: body.urls,
                         });
@@ -1156,7 +1200,7 @@ export class Application {
         );
     }
 
-    joinGame(matchData: FindGameMatchData) {
+    joinGame(matchData: GameJoinData) {
         if (!this.game) {
             setTimeout(() => {
                 this.joinGame(matchData);
@@ -1170,14 +1214,16 @@ export class Application {
 
         const region = this.activeMatchMeta?.region
             ?? this.config.get("region")!
-            ?? matchData.zone;
+            ?? matchData.zone
+            ?? "";
         const gameModeIdx = this.activeMatchMeta?.gameModeIdx ?? this.selectedGameModeIdx;
         const teamRoomUrl = this.teamMenu.active
             ? this.teamMenu.roomData.roomUrl
             : this.activeMatchMeta?.teamRoomUrl;
         const prevSession = getActiveMatchSession() ?? getRejoinSession();
+        const joinToken = matchData.joinToken || matchData.data || "";
         saveActiveMatch({
-            gameId: matchData.gameId,
+            gameId: matchData.gameId || prevSession?.gameId || "",
             region,
             gameModeIdx,
             playerName: prevSession?.playerName || this.config.get("playerName")!,
@@ -1186,7 +1232,7 @@ export class Application {
         });
         this.activeMatchMeta = { region, gameModeIdx, teamRoomUrl };
 
-        const joinGameImpl = (urls: string[], matchData: FindGameMatchData) => {
+        const joinGameImpl = (urls: string[], matchData: GameJoinData) => {
             const url = urls.shift();
             if (!url) {
                 this.onJoinGameError("join_game_failed");
@@ -1197,7 +1243,7 @@ export class Application {
             };
             this.game!.tryJoinGame(
                 url,
-                matchData.data,
+                joinToken,
                 onFailure,
             );
         };
@@ -1286,6 +1332,7 @@ export class Application {
             zone: ready.region,
             gameId: ready.gameId,
             urls: ready.urls ?? [],
+            joinToken: ready.token,
             data: ready.token,
         });
         this.clearRejoinPending();
@@ -1475,6 +1522,29 @@ export class Application {
         this.rejoinBanner.css("display", "none");
     }
 
+    tryJoinGameFromParam() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.has("u") && params.has("jt")) {
+            try {
+                const urls = atob(params.get("u")!).split(",");
+                const joinToken = params.get("jt")!;
+
+                this!.joinGame({ urls, joinToken });
+            } catch (e) {
+                console.error("Failed to parse join data:", e);
+                this.onJoinGameError("join_game_failed");
+            }
+
+            params.delete("u");
+            params.delete("jt");
+            window.history.pushState(
+                "",
+                "",
+                params.size ? `${window.location.pathname}?${params.toString()}` : window.location.pathname,
+            );
+        }
+    }
+
     getErrorString(err: FindGameError | GameWsDisconnectReason, fallback: "host_closed" | "full") {
         const errMap: Partial<Record<FindGameError | GameWsDisconnectReason, string>> = {
             banned: this.localization.translate("index-ip-banned"),
@@ -1485,8 +1555,10 @@ export class Application {
             invalid_captcha: this.localization.translate("index-invalid-captcha"),
             invalid_packet: this.localization.translate("index-invalid-packet"),
             invalid_protocol: this.localization.translate("index-invalid-protocol"),
+            invalid_token: this.localization.translate("index-invalid-token"),
             ip_banned: this.localization.translate("index-ip-banned"),
             join_game_failed: this.localization.translate("index-failed-joining-game"),
+            player_not_found: this.localization.translate("index-player-not-found"),
             rate_limited: this.localization.translate("index-rate-limited"),
             server_crashed: this.localization.translate("index-server-crashed"),
             server_restart: this.localization.translate("index-server-restart"),

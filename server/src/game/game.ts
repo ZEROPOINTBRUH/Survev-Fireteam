@@ -1,3 +1,4 @@
+import type { MapDefKey } from "../../../shared/defs/mapDefs.ts";
 import { parseSpecOpsDifficulty } from "../../../shared/defs/maps/specOpsShop.ts";
 import { TeamMode } from "../../../shared/gameConfig.ts";
 import type { Loadout } from "../../../shared/utils/loadout.ts";
@@ -27,7 +28,6 @@ import { Profiler } from "./profiler.ts";
 import { SpecOpsManager } from "./specOpsManager.ts";
 
 export interface JoinTokenData {
-    expiresAt: number;
     userId: string | null;
     findGameIp: string;
     loadout?: Loadout;
@@ -43,10 +43,27 @@ export interface JoinTokenData {
     };
 }
 
+export interface SpectateTokenData {
+    playerId: number;
+    specAnon: boolean;
+    noSpecCooldown: boolean;
+}
+
+type JoinToken = {
+    type: "join";
+    expiresAt: number;
+    data: JoinTokenData;
+} | {
+    type: "spectate";
+    expiresAt: number;
+    data: SpectateTokenData;
+};
+
 export class Game {
     started = false;
     stopped = false;
     over = false;
+    winningTeamId = 0;
     startedTime = 0;
     stopTicker = 0;
     timeRunning = 0;
@@ -57,7 +74,7 @@ export class Game {
     teamMode: TeamMode;
     /** Player cap for this mode (Solo 1, Duo 2, Squad = Config.maxSquadSize). */
     maxTeamSize: number;
-    mapName: string;
+    mapName: MapDefKey;
     isTeamMode: boolean;
     config: ServerGameConfig;
     modeManager: GameModeManager;
@@ -75,7 +92,7 @@ export class Game {
     netSyncWarnings = 0;
     netSyncTimes = { serialize: 0, send: 0, flush: 0 };
 
-    joinTokens = new Map<string, JoinTokenData>();
+    joinTokens = new Map<string, JoinToken>();
 
     get aliveCount(): number {
         return this.playerBarn.livingPlayers.length;
@@ -376,7 +393,7 @@ export class Game {
         const now = Date.now();
         let count = 0;
         for (const token of this.joinTokens.values()) {
-            if (token.expiresAt > now) count++;
+            if (token.type === "join" && token.expiresAt > now) count++;
         }
         return count;
     }
@@ -436,7 +453,15 @@ export class Game {
             // stop game after 1.8s
             this.stopTicker = 1.8;
 
-            this.modeManager.sendGameOverMsgs();
+            const mvp = this.modeManager.getFactionMvp();
+            this.playerBarn.factionsMvp = mvp;
+            mvp?.questManager.trackEvent("be_mvp", { role: mvp.role });
+
+            this.winningTeamId = this.modeManager.getWinningTeamId();
+            // forcefully flush progress, because after this point, any unsynced updates are lost
+            for (const player of this.playerBarn.players) {
+                player.questManager.flushProgress(this.winningTeamId);
+            }
             this.updateData();
         }
     }
@@ -459,8 +484,8 @@ export class Game {
             let replaced = false;
             if (incoming.userId !== null) {
                 for (const [key, existing] of this.joinTokens) {
-                    if (existing.expiresAt <= now) continue;
-                    if (existing.userId === incoming.userId) {
+                    if (existing.type !== "join" || existing.expiresAt <= now) continue;
+                    if (existing.data.userId === incoming.userId) {
                         this.joinTokens.delete(key);
                         replaced = true;
                         replacedPending = true;
@@ -470,9 +495,9 @@ export class Game {
             }
             if (!replaced) {
                 for (const [key, existing] of this.joinTokens) {
-                    if (existing.expiresAt <= now) continue;
-                    if (existing.userId !== null) continue;
-                    if (existing.findGameIp !== incoming.ip) continue;
+                    if (existing.type !== "join" || existing.expiresAt <= now) continue;
+                    if (existing.data.userId !== null) continue;
+                    if (existing.data.findGameIp !== incoming.ip) continue;
                     this.joinTokens.delete(key);
                     replacedPending = true;
                     break;
@@ -504,11 +529,13 @@ export class Game {
             // socket still looks live; otherwise only disconnected/closing seats.
             const usedSeatIds = new Set<number>();
             for (const existing of this.joinTokens.values()) {
-                if (existing.reclaimPlayerId) usedSeatIds.add(existing.reclaimPlayerId);
+                if (existing.type === "join" && existing.data.reclaimPlayerId) {
+                    usedSeatIds.add(existing.data.reclaimPlayerId);
+                }
             }
             let freeSlots = Math.max(
                 0,
-                this.specOps!.reclaimableHumanCount() - this.joinTokens.size,
+                this.specOps!.reclaimableHumanCount() - this.pendingJoinTokens(),
             );
             accepted = [];
             for (const token of tokens) {
@@ -524,7 +551,7 @@ export class Game {
                 accepted.push(token);
             }
         } else {
-            const remaining = Math.max(0, cap - occupied - this.joinTokens.size);
+            const remaining = Math.max(0, cap - occupied - this.pendingJoinTokens());
             accepted = tokens.slice(0, remaining);
         }
         if (!accepted.length) return 0;
@@ -537,14 +564,17 @@ export class Game {
         };
 
         for (const token of accepted) {
-            this.joinTokens.set(token.token, {
+            this.joinTokens.set(token.joinToken, {
+                type: "join",
                 expiresAt: now + 90_000,
-                userId: token.userId,
-                groupData,
-                findGameIp: token.ip,
-                loadout: token.loadout,
-                quests: token.quests,
-                reclaimPlayerId: token.reclaimPlayerId,
+                data: {
+                    userId: token.userId,
+                    groupData,
+                    findGameIp: token.ip,
+                    loadout: token.loadout,
+                    quests: token.quests,
+                    reclaimPlayerId: token.reclaimPlayerId,
+                },
             });
         }
 
@@ -553,6 +583,14 @@ export class Game {
         }
 
         return accepted.length;
+    }
+
+    addSpectateToken(token: string, data: SpectateTokenData) {
+        this.joinTokens.set(token, {
+            type: "spectate",
+            expiresAt: Date.now() + 60000,
+            data,
+        });
     }
 
     stop() {

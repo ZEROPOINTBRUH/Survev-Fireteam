@@ -1005,7 +1005,7 @@ export class TeamMenu {
                 const count = regionPops[region].playerCount;
                 const players = this.localization.translate("index-players");
                 const sel = $("#team-server-opts").children(`option[value="${region}"]`);
-                sel.html(`${sel.attr("data-label")} [${count} ${players}]`);
+                sel.text(`${sel.attr("data-label") ?? ""} [${count} ${players}]`);
             }
 
             this.serverSelect.find("option").each((_idx, ele) => {
@@ -1097,11 +1097,11 @@ export class TeamMenu {
             }
 
             // Play button
-            this.playBtn.html(
-                this.roomData.findingGame || this.joiningGame
-                    ? "<div class=\"ui-spinner\"></div>"
-                    : this.playBtn.attr("data-label")!,
-            );
+            if (this.roomData.findingGame || this.joiningGame) {
+                this.playBtn.html("<div class=\"ui-spinner\"></div>");
+            } else {
+                this.playBtn.text(this.playBtn.attr("data-label") ?? "");
+            }
 
             const gameModeStyles = this.siteInfo.getGameModeStyles();
             for (let i = 0; i < gameModeStyles.length; i++) {
@@ -1215,18 +1215,18 @@ export class TeamMenu {
                         : "team-member-slot-spacer";
                     member.append($("<div/>", { class: spacerClass }));
                 }
-                let n: JQuery<HTMLInputElement> | null = null;
-                let c = null;
+                let nameInput: JQuery<HTMLInputElement> | null = null;
+                let submitButton: JQuery<HTMLDivElement> | null = null;
                 if (this.editingName && playerStatus.self) {
-                    n = $("<input/>", {
+                    nameInput = $("<input/>", {
                         type: "text",
                         tabindex: 0,
                         class: "name menu-option name-text name-self-input",
                         maxLength: net.Constants.PlayerNameMaxLen,
                     });
-                    n.val(playerStatus.name);
-                    const m = () => {
-                        const name = helpers.sanitizeNameInput(n!.val() as string);
+                    nameInput.val(playerStatus.name);
+                    const submit = () => {
+                        const name = helpers.sanitizeNameInput(nameInput!.val() as string);
                         playerStatus.name = name;
                         this.config.set("playerName", name);
                         this.sendMessage("changeName", {
@@ -1235,23 +1235,23 @@ export class TeamMenu {
                         this.editingName = false;
                         this.refreshUi();
                     };
-                    const h = () => {
+                    const abortEditing = () => {
                         this.editingName = false;
                         this.refreshUi();
                     };
-                    n.on("keydown", (e) => {
+                    nameInput.on("keydown", (e) => {
                         if (e.which === 13) {
-                            m();
+                            submit();
                             return false;
                         }
                     });
-                    n.on("blur", h);
-                    member.append(n);
-                    c = $("<div/>", {
+                    nameInput.on("blur", abortEditing);
+                    member.append(nameInput);
+                    submitButton = $("<div/>", {
                         class: "icon icon-submit-name-change",
                     });
-                    c.on("click", m);
-                    c.on("mousedown", (e) => {
+                    submitButton.on("click", submit);
+                    submitButton.on("mousedown", (e) => {
                         e.preventDefault();
                         e.stopPropagation();
                     });
@@ -1282,8 +1282,8 @@ export class TeamMenu {
                     }
                     member.append(nameDiv);
                 }
-                if (c) {
-                    member.append(c);
+                if (submitButton) {
+                    member.append(submitButton);
                 } else if (playerStatus.name || playerStatus.inGame) {
                     member.append(
                         $("<div/>", {
@@ -1294,7 +1294,7 @@ export class TeamMenu {
                     member.append($("<div/>", { class: "team-member-slot-spacer" }));
                 }
                 teamMembers.append(member);
-                n?.trigger("focus");
+                nameInput?.trigger("focus");
             }
 
             $(".icon-kick", teamMembers).on("click", (e) => {

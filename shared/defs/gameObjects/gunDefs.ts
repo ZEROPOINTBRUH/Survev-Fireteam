@@ -1,10 +1,10 @@
+import { FactionTeam } from "../../gameConfig.ts";
 import { type DeepPartial, util } from "../../utils/util.ts";
 import type { Vec2 } from "../../utils/v2.ts";
+import type { BaseWeaponDef } from "./itemTypes.ts";
 
-export interface GunDef {
-    readonly type: "gun";
-    name: string;
-    quality?: number;
+export interface GunDef extends BaseWeaponDef {
+    type: "gun";
     fireMode: "auto" | "single" | "burst";
     caseTiming: "shoot" | "reload";
     ammo: string;
@@ -27,16 +27,6 @@ export interface GunDef {
     speed: {
         equip: number;
         attack: number;
-    };
-    lootImg: {
-        sprite: string;
-        tint: number;
-        border: string;
-        borderTint: number;
-        scale: number;
-        innerScale?: number;
-        rot?: number;
-        mirror?: boolean;
     };
     worldImg: {
         sprite: string;
@@ -69,7 +59,7 @@ export interface GunDef {
         cycle?: string;
         pull?: string;
         shootLast?: string;
-        shootTeam?: Record<string, string>;
+        shootTeam?: Record<FactionTeam, string>;
         shootAlt?: string;
         fallOff?: number;
         reloadAlt?: string;
@@ -79,8 +69,6 @@ export interface GunDef {
     pistol?: boolean;
     dualOffset?: number;
     ammoInfinite?: boolean;
-    noPotatoSwap?: boolean;
-    noDrop?: boolean;
     burstDelay?: number;
     burstCount?: number;
     dualWieldType?: string;
@@ -100,11 +88,10 @@ export interface GunDef {
     reloadTimeAlt?: number;
     toMouseHit?: boolean;
     burstSounds?: number;
-    perk?: string;
 }
 
 function defineGunSkin(baseType: string, params: DeepPartial<GunDef>): GunDef {
-    return util.mergeDeep({}, BaseDefs[baseType], params);
+    return util.mergeDeep({}, BaseDefs[baseType], { baseType }, params);
 }
 
 export const BaseDefs: Record<string, GunDef> = {
@@ -215,8 +202,8 @@ export const BaseDefs: Record<string, GunDef> = {
         extendedClip: 40,
         extendedReload: 40,
         reloadTime: 1.9,
-        fireDelay: 0.35,
-        burstDelay: 0.07,
+        fireDelay: 0.3,
+        burstDelay: 0.06,
         switchDelay: 0.75,
         barrelLength: 2.7,
         barrelOffset: 0,
@@ -414,7 +401,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 2,
         bulletCount: 1,
         bulletType: "bullet_vss",
-        headshotMult: 1.75,
+        headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-vss.img",
@@ -454,7 +441,7 @@ export const BaseDefs: Record<string, GunDef> = {
         extendedReload: 35,
         reloadTime: 2.3,
         fireDelay: 0.35,
-        burstDelay: 0.07,
+        burstDelay: 0.05,
         switchDelay: 0.75,
         barrelLength: 3.1,
         barrelOffset: 0,
@@ -607,7 +594,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1,
         bulletCount: 1,
         bulletType: "bullet_mk12",
-        headshotMult: 1.75,
+        headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-mk12.img",
@@ -654,7 +641,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1,
         bulletCount: 1,
         bulletType: "bullet_l86",
-        headshotMult: 1.75,
+        headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-l86.img",
@@ -1651,7 +1638,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1,
         bulletCount: 1,
         bulletType: "bullet_m39",
-        headshotMult: 1.75,
+        headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-m39.img",
@@ -1698,7 +1685,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 1,
         bulletCount: 1,
         bulletType: "bullet_svd",
-        headshotMult: 1.75,
+        headshotMult: 1.5,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-svd.img",
@@ -1745,7 +1732,7 @@ export const BaseDefs: Record<string, GunDef> = {
         shotSpread: 0.4,
         bulletCount: 1,
         bulletType: "bullet_garand",
-        headshotMult: 1.74,
+        headshotMult: 1.44,
         speed: { equip: 0, attack: 0 },
         lootImg: {
             sprite: "loot-weapon-garand.img",
@@ -3553,7 +3540,7 @@ export const BaseDefs: Record<string, GunDef> = {
         reloadTime: 5.8,
         fireDelay: 0.07,
         switchDelay: 0.75,
-        barrelLength: 4.5,
+        barrelLength: 5,
         barrelOffset: 0,
         recoilTime: 1e10,
         moveSpread: 4,
@@ -3575,7 +3562,7 @@ export const BaseDefs: Record<string, GunDef> = {
             sprite: "gun-potato-lmg-top-01.img",
             scale: { x: 0.5, y: 0.5 },
             tint: 0xffffff,
-            gunOffset: { x: -30, y: 1.75 },
+            gunOffset: { x: -40, y: 1.75 },
             recoil: 1,
         },
         particle: {
@@ -3642,7 +3629,7 @@ export const BaseDefs: Record<string, GunDef> = {
         },
         sound: {
             shoot: "bugle_01",
-            shootTeam: { 1: "bugle_01", 2: "bugle_02" },
+            shootTeam: { [FactionTeam.Red]: "bugle_01", [FactionTeam.Blue]: "bugle_02" },
             shootAlt: "bugle_03",
             reload: "",
             pickup: "stow_weapon_01",

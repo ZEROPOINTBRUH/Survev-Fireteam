@@ -11,7 +11,7 @@ const mapDef: PartialMapDef = {
         icon: "img/gui/star.svg",
         buttonCss: "btn-mode-faction",
         buttonText: "50v50",
-        backgroundImg: "img/main_splash_0_7_0.png",
+        backgroundImg: "img/splashes/faction.webp",
     },
     assets: {
         audio: [
@@ -79,7 +79,7 @@ const mapDef: PartialMapDef = {
             { name: "vault_change_03", channel: "sfx" },
             { name: "watering_01", channel: "sfx" },
         ],
-        atlases: ["gradient", "loadout", "shared", "faction"],
+        atlases: ["loadout", "shared", "faction"],
     },
     biome: {
         colors: {
@@ -349,6 +349,8 @@ const mapDef: PartialMapDef = {
             { name: "ots38_dual", count: 1, weight: 2 },
             { name: "spas16", count: 1, weight: 2 },
             { name: "sv98", count: 1, weight: 2 },
+            { name: "barrett", count: 1, weight: 0.5 },
+            { name: "ash12", count: 1, weight: 0.5 },
             { name: "p30l_dual", count: 1, weight: 0.3 },
             { name: "deagle_dual", count: 1, weight: 0.3 },
             { name: "pkp", count: 1, weight: 0.1 },
