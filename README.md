@@ -1,3 +1,9 @@
+# Notice
+I reuploaded the original after seeing what Catjo's version was. Which looked even more slopified than mine.
+
+My honest reaction when I saw his version
+![](https://media.tenor.com/Fpa1sb3KeAwAAAAM/hoblos-uhhh.gif)
+
 # Survev Fireteam
 
 Open-source Spec Ops wave survival fork of Survev (surviv.io-style battle royale).
