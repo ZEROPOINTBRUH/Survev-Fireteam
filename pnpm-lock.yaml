@@ -55,8 +55,8 @@ importers:
         specifier: ^14.27.0
         version: 14.27.0
       hono:
-        specifier: ^4.13.0
-        version: 4.13.0
+        specifier: ^4.13.16
+        version: 4.13.16
       tsx:
         specifier: ^4.23.5
         version: 4.23.5
@@ -76,8 +76,8 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1
       hono:
-        specifier: ^4.13.0
-        version: 4.13.0
+        specifier: ^4.13.16
+        version: 4.13.16
       jquery:
         specifier: ^3.7.1
         version: 3.7.1
@@ -132,7 +132,7 @@ importers:
     dependencies:
       '@hono/zod-validator':
         specifier: ^0.8.0
-        version: 0.8.0(hono@4.13.0)(zod@4.6.6)
+        version: 0.8.0(hono@4.13.16)(zod@4.6.6)
       '@oslojs/crypto':
         specifier: ^1.0.1
         version: 1.0.1
@@ -146,8 +146,8 @@ importers:
         specifier: ^0.45.2
         version: 0.45.2(@types/pg@8.20.3)(bun-types@1.4.5)(mysql2@3.24.6(@types/node@22.12.0))(pg@8.22.0)
       hono:
-        specifier: ^4.13.0
-        version: 4.13.0
+        specifier: ^4.13.16
+        version: 4.13.16
       mongodb:
         specifier: ^7.6.0
         version: 7.9.1
@@ -2013,8 +2013,8 @@ packages:
     resolution: {integrity: sha512-MkUeB0cTIlppeSsndgESkfFD21T2nXPRaBStLtf3cAYA2bVEFdXlodZB0TukwZiobPD1Ksax5DK4RTZeaXCI3Q==}
     hasBin: true
 
-  hono@4.13.0:
-    resolution: {integrity: sha512-jhunvfHWxd7J5EFfSgH4xsYJzSe/lfqbUCxiyyeaQasUsXeEHXtzVid+7EOGByc5JnFa23SSFL3Y2RV/z1T+eQ==}
+  hono@4.13.16:
+    resolution: {integrity: sha512-AOLOEhvrV+iH92xXCnFr/5+3KjPKcI3xP63XJtX5spAnkznPdHijlIsUTpi7/9EhWqrTCekw5c5zh1K+YsVw7A==}
     engines: {node: '>=16.9.0'}
 
   http-proxy@1.18.1:
@@ -3049,9 +3049,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.1':
     optional: true
 
-  '@hono/zod-validator@0.8.0(hono@4.13.0)(zod@4.6.6)':
+  '@hono/zod-validator@0.8.0(hono@4.13.16)(zod@4.6.6)':
     dependencies:
-      hono: 4.13.0
+      hono: 4.13.16
       zod: 4.6.6
 
   '@img/colour@1.1.0': {}
@@ -4030,7 +4030,7 @@ snapshots:
 
   hjson@3.2.2: {}
 
-  hono@4.13.0: {}
+  hono@4.13.16: {}
 
   http-proxy@1.18.1:
     dependencies:
