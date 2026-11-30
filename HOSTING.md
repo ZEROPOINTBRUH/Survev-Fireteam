@@ -12,6 +12,15 @@ Copy `survev-config.production.example.hjson` if you are starting from scratch.
 
 Discord: https://discord.gg/vsUKsPFXQa
 
+## One port for players
+
+| Setup | What to open on the firewall / router |
+|-------|----------------------------------------|
+| Local party — `bun run dev` | **TCP 3000** only |
+| VPS / home server — nginx + `bun run start` | **TCP 443** (and optionally 80) only |
+
+Ports **8000**, **8001**, **3100**, and **9000+** are internal. The wan-proxy (dev) or nginx (production) forwards `/api`, `/team_v2`, `/session/`, `/ptc`, and `/g/…` to those processes. Do not publish them to the internet unless you are debugging and know what you are doing.
+
 ## Architecture
 
 Survev Fireteam is not a single process. On one machine, `bun run start` launches what you enable in hjson:

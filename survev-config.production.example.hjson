@@ -1,3 +1,7 @@
+// Production master on one machine.
+// Players: only open 80/443 on nginx — NOT 8000, 8001, or 9000+.
+// See HOSTING.md and scripts/nginx-survev.conf.example.
+
 serverMode: "live"
 advertiseHost: ""
 proxyIPHeader: "X-Real-IP"

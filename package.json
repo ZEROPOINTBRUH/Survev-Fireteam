@@ -2,7 +2,7 @@
   "name": "survev",
   "version": "0.4.3",
   "type": "module",
-  "description": "Open Source Surviv.io Server",
+  "description": "Survev Fireteam — open-source Spec Ops wave survival (Survev fork)",
   "scripts": {
     "survev-setup": "bun install && bun run setup.ts",
     "dev": "bun run dev:app",

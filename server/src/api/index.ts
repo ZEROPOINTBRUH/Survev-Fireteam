@@ -357,7 +357,7 @@ server.logger.info("Press Ctrl+C to exit.");
         );
     }
     server.logger.info(
-        `Internet players need TCP ${sitePort} forwarded to this PC, then they open http://YOUR_PUBLIC_IP:${sitePort}`,
+        `Internet players: forward only TCP ${sitePort} to this PC (not 8000/8001/9000+), then open http://YOUR_PUBLIC_IP:${sitePort}`,
     );
 }
 

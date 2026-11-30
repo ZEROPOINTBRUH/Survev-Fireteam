@@ -102,7 +102,8 @@ async function setupGameServer(config: PartialConfig, opts?: { askApiUrl?: boole
 
 async function setupDatabase(config: PartialConfig, initial = true) {
     const dbEnabled = await prompt<{ value: boolean }>({
-        message: "Would you like to setup database support (required for accounts, IP bans, leaderboards etc)",
+        message:
+            "Set up accounts database? (OAuth / logins / IP bans — optional; Spec Ops leaderboards work on SQLite without this)",
         name: "value",
         type: "confirm",
         initial,
