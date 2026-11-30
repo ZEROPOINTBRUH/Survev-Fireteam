@@ -186,7 +186,7 @@ overrides:
   qs: '>=6.16.1'
   shell-quote: '>=1.11.0'
   brace-expansion@>=2.0.0 <2.1.7: 5.1.2
-  esbuild@<=0.24.2: 0.25.12
+  esbuild@<=0.24.2: 0.28.2
   '@vitest/mocker': '>=4.1.12'
 
 importers:
@@ -3201,7 +3201,7 @@ snapshots:
 
   '@esbuild-kit/core-utils@3.3.2':
     dependencies:
-      esbuild: 0.25.12
+      esbuild: 0.28.2
       source-map-support: 0.5.21
 
   '@esbuild-kit/esm-loader@2.6.5':
