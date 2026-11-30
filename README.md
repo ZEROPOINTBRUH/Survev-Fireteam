@@ -1,16 +1,9 @@
-# Notice
-I reuploaded the original after seeing what Catjo's version was. Which looked even more slopified than mine.
-
-My honest reaction when I saw his version
-
-![](https://media.tenor.com/Fpa1sb3KeAwAAAAM/hoblos-uhhh.gif)
-
-# Survev Fireteam
+# Survev Fireteam V2
 
 Open-source Spec Ops wave survival fork of Survev (surviv.io-style battle royale).
 
 - Fireteam release: **2.0**
-- Built on Survev **0.3.12**
+- Built on Survev **0.4.3**
 - Discord: https://discord.gg/vsUKsPFXQa
 
 ## Requirements
