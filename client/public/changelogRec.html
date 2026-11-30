@@ -24,6 +24,13 @@
         </script>
         <pre style="word-wrap: break-word; white-space: pre-wrap"># Changelog
 
+## [Fireteam 2.0] — November 29th, 2026
+- Major Spec Ops update: 31 arsenal weapons (reused sprites), shop / loot / wave pools, rebalanced bot loadouts
+- Join flow fix: session find_game returns gameId + joinToken so clients stop refusing hosted lobbies
+- LAN / WAN: friends only need port 3000 — dev rewrites loopback URLs to your LAN IP; Vite forwards client IP
+- Upstream Survev 0.4.3 merge; Drizzle migrations (Postgres + SQLite); local setup + admin polish
+- Leaderboard SQL fix for Postgres; game CSS comment fix; leaderboard rows tag Fireteam 2.0
+
 ## [Fireteam 1.7] — Final official release — September 10th, 2026
 - Official Discord community for Survev Fireteam players: https://discord.gg/vsUKsPFXQa
 - Fireteam leaderboards: duo/squad show team names; full board expands player lists

@@ -83,8 +83,19 @@ class GameServer {
             };
         }
 
+        const urls = [this.matchPlayUrl(game)];
+        let gameId = game.gameData.id;
+        if (!gameId) {
+            try {
+                gameId = new URL(urls[0]!).searchParams.get("gameId") ?? "";
+            } catch {
+                gameId = "";
+            }
+        }
         return {
-            urls: [this.matchPlayUrl(game)],
+            urls,
+            gameId,
+            joinToken: body.playerData.find((player) => player.joinToken)?.joinToken,
         };
     }
 
@@ -317,9 +328,28 @@ const pingHTTPRateLimit = new HTTPRateLimit(40, 1000);
 const pingWsRateLimit = new WebSocketRateLimit(80, 1000, 64);
 const sessionFindRateLimit = new HTTPRateLimit(20, 3000);
 
-interface PingSocketData {
-    rateLimit: Record<symbol, number>;
-    ip: string;
+type SocketData =
+    | {
+        kind: "ping";
+        rateLimit: Record<symbol, number>;
+        ip: string;
+    }
+    | {
+        kind: "tunnel";
+        target: string;
+        backend?: WebSocket;
+        queue: Array<string | ArrayBuffer>;
+    };
+
+function matchTunnelTarget(url: URL): string | undefined {
+    const match = /^\/g\/(\d+)(\/.*)?$/.exec(url.pathname);
+    if (!match) return undefined;
+    const port = Number(match[1]);
+    const first = Config.gameServer.firstGamePort;
+    const last = first + Config.gameServer.maxGames;
+    if (!Number.isInteger(port) || port < first || port >= last) return undefined;
+    const rest = match[2] || "/";
+    return `ws://127.0.0.1:${port}${rest}${url.search}`;
 }
 
 function forbidden(): Response {
@@ -346,7 +376,7 @@ const tls = Config.gameServer.ssl
 
 const listenHost = Config.gameServer.host === "::" ? "[::]" : Config.gameServer.host;
 
-Bun.serve<PingSocketData>({
+Bun.serve<SocketData>({
     hostname: listenHost,
     port: Config.gameServer.port,
     tls,
@@ -473,7 +503,7 @@ Bun.serve<PingSocketData>({
 
             pingWsRateLimit.ipConnected(ip);
 
-            if (bunServer.upgrade(req, { data: { rateLimit: {}, ip } })) {
+            if (bunServer.upgrade(req, { data: { kind: "ping", rateLimit: {}, ip } })) {
                 return;
             }
 
@@ -481,12 +511,49 @@ Bun.serve<PingSocketData>({
             return new Response("Upgrade failed", { status: 500 });
         }
 
+        const tunnel = matchTunnelTarget(url);
+        if (tunnel) {
+            if (bunServer.upgrade(req, {
+                data: { kind: "tunnel", target: tunnel, queue: [] },
+            })) {
+                return;
+            }
+            return new Response("Upgrade failed", { status: 500 });
+        }
+
         return new Response("Not Found", { status: 404 });
     },
     websocket: {
-        idleTimeout: 10,
-        maxPayloadLength: 2,
-        message(ws: ServerWebSocket<PingSocketData>, message) {
+        idleTimeout: 30,
+        maxPayloadLength: 1024 * 1024,
+        open(ws: ServerWebSocket<SocketData>) {
+            if (ws.data.kind !== "tunnel") return;
+            const backend = new WebSocket(ws.data.target);
+            backend.binaryType = "arraybuffer";
+            ws.data.backend = backend;
+            backend.onopen = () => {
+                if (ws.data.kind !== "tunnel") return;
+                for (const queued of ws.data.queue) backend.send(queued);
+                ws.data.queue = [];
+            };
+            backend.onmessage = (ev) => {
+                if (ws.readyState === WebSocket.OPEN) ws.send(ev.data);
+            };
+            backend.onclose = () => ws.close();
+            backend.onerror = () => ws.close();
+        },
+        message(ws: ServerWebSocket<SocketData>, message) {
+            if (ws.data.kind === "tunnel") {
+                const payload = typeof message === "string" || message instanceof ArrayBuffer
+                    ? message
+                    : Uint8Array.from(message).buffer;
+                if (ws.data.backend?.readyState === WebSocket.OPEN) {
+                    ws.data.backend.send(payload);
+                } else {
+                    ws.data.queue.push(payload);
+                }
+                return;
+            }
             if (pingWsRateLimit.isRateLimited(ws.data.rateLimit)) {
                 server.logger.warn("Ping websocket rate limited, closing socket.");
                 ws.close();
@@ -494,7 +561,11 @@ Bun.serve<PingSocketData>({
             }
             ws.send(message);
         },
-        close(ws: ServerWebSocket<PingSocketData>) {
+        close(ws: ServerWebSocket<SocketData>) {
+            if (ws.data.kind === "tunnel") {
+                ws.data.backend?.close();
+                return;
+            }
             pingWsRateLimit.ipDisconnected(ws.data.ip);
         },
     },

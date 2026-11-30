@@ -150,13 +150,13 @@ export function storeRejoinToken(
 ): ActiveMatchSession {
     const prev = readJson<ActiveMatchSession>(MATCH_SESSION_KEY);
     const session: ActiveMatchSession = {
-        gameId: matchData.gameId,
+        gameId: matchData.gameId ?? "",
         region,
         gameModeIdx,
         playerName: playerName || prev?.playerName || "",
         playerId: prev?.playerId,
         teamRoomUrl: resolveTeamRoomUrl({ teamRoomUrl }),
-        token: matchData.data,
+        token: matchData.joinToken || matchData.data || "",
         urls: matchData.urls,
         expiresAt: Date.now() + MATCH_REJOIN_TTL_MS,
     };

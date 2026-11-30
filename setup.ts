@@ -2,10 +2,12 @@ import enquirer from "enquirer";
 import hjson from "hjson";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { configFileName } from "./config.ts";
 import { buildCommentedConfigHjson } from "./configTemplate.ts";
 import type { PartialConfig } from "./configType.ts";
+import { TeamMode } from "./shared/gameConfig.ts";
 import { util } from "./shared/utils/util.ts";
 
 const prompt = enquirer.prompt;
@@ -516,6 +518,178 @@ async function loadExistingConfig(config: PartialConfig) {
     util.mergeDeep(config, localConfig);
 }
 
+function lanAddress(): string {
+    const nets = os.networkInterfaces();
+    const hits: string[] = [];
+    for (const addrs of Object.values(nets)) {
+        for (const net of addrs ?? []) {
+            const family = String(net.family);
+            if (family !== "IPv4" && family !== "4") continue;
+            if (net.internal) continue;
+            if (net.address.startsWith("169.254.")) continue;
+            hits.push(net.address);
+        }
+    }
+    return hits.find((ip) => ip.startsWith("192.168.") || ip.startsWith("10."))
+        ?? hits[0]
+        ?? "127.0.0.1";
+}
+
+function playerUrl(raw: string, fallbackHost: string): string {
+    const text = raw.trim();
+    if (!text) return `http://${fallbackHost}:3000`;
+    if (text.startsWith("http://") || text.startsWith("https://")) {
+        return text.replace(/\/$/, "");
+    }
+    if (text.includes(":")) return `http://${text}`;
+    return `http://${text}:3000`;
+}
+
+function fillEasySecrets(config: PartialConfig, adminPassword: string) {
+    config.secrets ??= {};
+    config.secrets.SURVEV_API_KEY ||= randomBytes(64).toString("base64");
+    config.secrets.SURVEV_IP_SECRET ||= randomBytes(32).toString("base64");
+    config.secrets.ADMIN_USER ||= "admin";
+    config.secrets.ADMIN_PASSWORD ||= adminPassword;
+}
+
+/** One-box server. Friends only need port 3000. */
+async function setupEasyServer(config: PartialConfig) {
+    const where = await prompt<{ value: "lan" | "internet" | "extra" | "advanced" }>({
+        message: "What are you setting up?",
+        name: "value",
+        type: "select",
+        choices: [
+            {
+                name: "lan",
+                message: "This computer — me and friends on my Wi-Fi",
+            },
+            {
+                name: "internet",
+                message: "This computer — friends on the internet (open port 3000)",
+            },
+            {
+                name: "extra",
+                message: "Another computer that adds games to a server I already have",
+            },
+            {
+                name: "advanced",
+                message: "Advanced — I want to pick ports, database, and SSL myself",
+            },
+        ],
+    });
+    if (where.value === "advanced") return false;
+
+    const name = await prompt<{ value: string }>({
+        message: "Server name players will see",
+        name: "value",
+        type: "text",
+        initial: "Fireteam",
+    });
+    const serverName = name.value.trim() || "Fireteam";
+    const lan = lanAddress();
+
+    if (where.value === "extra") {
+        const master = await prompt<{ value: string }>({
+            message: "Address of the main server (the one friends already join)",
+            name: "value",
+            type: "text",
+            initial: `http://${lan}:3000`,
+            required: true,
+        });
+        const key = await prompt<{ value: string }>({
+            message: "Paste the API key from the main server's /admin page",
+            name: "value",
+            type: "text",
+            required: true,
+        });
+        const masterUrl = playerUrl(master.value, lan);
+        config.serverMode = "live";
+        config.instanceRole = "game";
+        config.bind = "0.0.0.0";
+        config.apiServer = { enabled: false };
+        config.vite = { enabled: false, internalPort: 3100 };
+        config.gameServer = {
+            enabled: true,
+            thisRegion: "node-2",
+            apiServerUrl: masterUrl,
+        };
+        config.apiUrl = masterUrl;
+        config.regions = {
+            "node-2": {
+                name: serverName,
+                url: masterUrl,
+                address: `${lan}:8001`,
+            },
+        };
+        config.database = { enabled: false, engine: "sqlite" };
+        fillEasySecrets(config, "fireteam");
+        config.secrets!.SURVEV_API_KEY = key.value.trim();
+        console.log("");
+        console.log("This PC will add matches to the main server.");
+        console.log("Start it with:  bun run dev:game");
+        console.log("It shows up in /admin on the main server after a few seconds.");
+        return true;
+    }
+
+    const host = where.value === "lan" ? lan : (await prompt<{ value: string }>({
+        message: "Public IP or domain friends will use (port 3000 is added if you leave it off)",
+        name: "value",
+        type: "text",
+        initial: lan,
+        required: true,
+    })).value.trim();
+    let url = playerUrl(host, lan);
+    try {
+        void new URL(url);
+    } catch {
+        url = `http://${lan}:3000`;
+    }
+    const adminPassword = where.value === "lan"
+        ? "fireteam"
+        : randomBytes(4).toString("hex");
+
+    config.serverMode = "dev";
+    config.instanceRole = "all";
+    config.bind = "0.0.0.0";
+    config.advertiseHost = new URL(url).hostname;
+    config.apiServer = { enabled: true, port: 8000 };
+    config.gameServer = { enabled: true, thisRegion: "local", port: 8001 };
+    config.vite = { enabled: true, port: 3000, internalPort: 3100 };
+    config.mapName = "specops";
+    config.modes = [
+        { mapName: "specops", teamMode: TeamMode.Solo, enabled: true },
+        { mapName: "specops", teamMode: TeamMode.Duo, enabled: true },
+        { mapName: "specops", teamMode: TeamMode.Squad, enabled: true },
+    ];
+    config.maxSquadSize = 4;
+    config.regions = {
+        local: {
+            name: serverName,
+            url,
+            address: "127.0.0.1:8001",
+        },
+    };
+    config.database = { enabled: false, engine: "sqlite" };
+    fillEasySecrets(config, adminPassword);
+
+    console.log("");
+    console.log(`Server name: ${serverName}`);
+    console.log("Next:");
+    console.log("  bun run dev");
+    console.log(`  Open ${url}`);
+    console.log("  Solo, duo, and squad are already on.");
+    console.log(`  Admin page: ${url}/admin`);
+    console.log(`  Login: admin / ${config.secrets!.ADMIN_PASSWORD}`);
+    if (where.value === "internet") {
+        console.log("  On your router, forward only port 3000 to this PC.");
+    } else {
+        console.log("  Friends on the same Wi-Fi use that address. No port forwarding.");
+    }
+    console.log("  Another PC can be added later from the admin page.");
+    return true;
+}
+
 async function setupConfig() {
     const config: PartialConfig = {
         secrets: {
@@ -523,9 +697,20 @@ async function setupConfig() {
         },
     };
 
-    console.log("Welcome to Survev.io initial config setup!");
+    console.log("Welcome to Survev Fireteam setup.");
+    console.log("Most people only need the first option.");
 
     await loadExistingConfig(config);
+
+    if (await setupEasyServer(config)) {
+        const str = buildCommentedConfigHjson(config, {
+            forProduction: config.serverMode === "live",
+        });
+        fs.writeFileSync(configPath, str);
+        console.log("");
+        console.log("Wrote", configPath);
+        return;
+    }
 
     const devOrProd = await prompt<{ value: "development" | "production" }>({
         message: "Are you setting up a local development environment or a production server?",

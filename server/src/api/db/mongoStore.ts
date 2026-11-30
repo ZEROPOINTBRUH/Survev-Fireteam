@@ -167,12 +167,14 @@ export const mongoStore = {
                         },
                         difficultyRank: {
                             $switch: {
+                                // oxlint-disable unicorn/no-thenable -- Mongo $switch result field is named then
                                 branches: [
                                     { case: { $eq: [{ $toLower: { $ifNull: ["$difficulty", ""] } }, "veteran"] }, then: 4 },
                                     { case: { $eq: [{ $toLower: { $ifNull: ["$difficulty", ""] } }, "hardened"] }, then: 3 },
                                     { case: { $eq: [{ $toLower: { $ifNull: ["$difficulty", ""] } }, "regular"] }, then: 2 },
                                     { case: { $eq: [{ $toLower: { $ifNull: ["$difficulty", ""] } }, "recruit"] }, then: 1 },
                                 ],
+                                // oxlint-enable unicorn/no-thenable
                                 default: 0,
                             },
                         },

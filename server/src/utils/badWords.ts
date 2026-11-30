@@ -67,7 +67,7 @@ export function checkForBadWords(name: string) {
     return matcher.hasMatch(name);
 }
 
-const allowedCharsRegex = /[^A-Za-z 0-9 .,?""!@#$%^&*()-_=+;:<>/\\|}{[\]`~]*/g;
+const allowedCharsRegex = /[^A-Za-z0-9 .,?"!@#$%^&*()_=+;:<>/\\|}{[\]`~-]/g;
 
 export function validateUserName(name: string): {
     originalWasInvalid: boolean;

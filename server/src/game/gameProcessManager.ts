@@ -422,7 +422,7 @@ export class GameProcessManager {
 
     /** Kill forked game children (e.g. on dev server reload). */
     shutdownAll(signal: NodeJS.Signals = "SIGTERM"): void {
-        for (const proc of [...this.processes]) {
+        for (const proc of this.processes.slice()) {
             this.killProcess(proc, signal);
         }
     }

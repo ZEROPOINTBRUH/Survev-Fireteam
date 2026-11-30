@@ -68,7 +68,7 @@ export const BaseDefs: Record<string, BulletDef> = {
         obstacleDamage: 1,
         falloff: 0.94,
         distance: 300,
-        speed: 120,
+        speed: 110,
         variance: 0,
         shrapnel: false,
         tracerColor: "762mm",
@@ -492,7 +492,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_ump9: {
         type: "bullet",
-        damage: 14.5,
+        damage: 15,
         obstacleDamage: 1,
         falloff: 0.75,
         distance: 100,
@@ -677,7 +677,7 @@ export const BaseDefs: Record<string, BulletDef> = {
     },
     bullet_l86: {
         type: "bullet",
-        damage: 25,
+        damage: 27,
         obstacleDamage: 1,
         falloff: 0.9,
         distance: 425,

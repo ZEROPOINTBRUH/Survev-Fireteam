@@ -65,6 +65,8 @@ database: {
 secrets: {
   SURVEV_API_KEY: "CHANGE_ME_generate_a_long_random_key"
   SURVEV_IP_SECRET: "CHANGE_ME_generate_a_long_random_key"
+  ADMIN_USER: "admin"
+  ADMIN_PASSWORD: "CHANGE_ME_admin_login"
 }
 
 captchaEnabled: false

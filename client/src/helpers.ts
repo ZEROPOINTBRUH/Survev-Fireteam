@@ -174,6 +174,17 @@ export const helpers = {
     emoteImgToSvg(img: string) {
         return img && img.length > 4 ? `../img/emotes/${img.slice(0, -4)}.svg` : "";
     },
+    gameItemDisplayName(itemType: string, translate: (key: string) => string): string {
+        const hud = translate(`game-hud-${itemType}`);
+        if (hud) return hud;
+        const full = translate(`game-${itemType}`);
+        if (full) return full;
+        const def = GameObjectDefs.typeToDefSafe(itemType);
+        if (def && "name" in def && typeof def.name === "string" && def.name.length > 0) {
+            return def.name;
+        }
+        return itemType;
+    },
     getSvgFromGameType: function(gameType: string) {
         const def = GameObjectDefs.typeToDefSafe(gameType);
         if (!def) return "";
@@ -252,10 +263,9 @@ ${r} 0 0 0 0 \
         return `url(${svg}#${filterId})`;
     },
     random64: function() {
-        function r32() {
-            return Math.floor(Math.random() * Math.pow(2, 32)).toString(16);
-        }
-        return r32() + r32();
+        const bytes = new Uint8Array(8);
+        crypto.getRandomValues(bytes);
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
     },
     abortSignal(timeout: number) {
         if ("timeout" in AbortSignal) {

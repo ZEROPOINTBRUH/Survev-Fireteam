@@ -2964,7 +2964,7 @@ body:not(.ui-specops-mode) #ui-loot-armor_plate {
     bottom: 24px;
     text-align: center;
     text-shadow: 1px 1px #000000;
-    /* cursor: inherit;
+    /* cursor: inherit; */
 }
 .ui-armor-counter-inner {
     z-index: 1;
@@ -3738,7 +3738,7 @@ body.ui-specops-mode.ui-editor-active #ui-editor-top-right {
         line-height: 16px;
         text-align: center;
         width: 100%;
-        /* cursor: inherit;
+        /* cursor: inherit; */
     }
     .ui-zoom .ui-zoom-append {
         font-size: 24px;

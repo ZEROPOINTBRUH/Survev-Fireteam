@@ -1,3 +1,38 @@
+overrides:
+  undici: ">=6.29.1"
+  qs: ">=6.16.1"
+  shell-quote: ">=1.11.0"
+  "brace-expansion@>=2.0.0 <2.1.7": "2.1.7"
+  "esbuild@<=0.24.2": "0.25.12"
+  "@vitest/mocker": ">=4.1.12"
+minimumReleaseAgeExclude:
+  - undici
+  - qs
+  - shell-quote
+  - brace-expansion
+  - esbuild
+  - "@vitest/mocker"
+  - oxlint
+  - "@oxlint/binding-android-arm-eabi"
+  - "@oxlint/binding-android-arm64"
+  - "@oxlint/binding-darwin-arm64"
+  - "@oxlint/binding-darwin-x64"
+  - "@oxlint/binding-freebsd-x64"
+  - "@oxlint/binding-linux-arm-gnueabihf"
+  - "@oxlint/binding-linux-arm-musleabihf"
+  - "@oxlint/binding-linux-arm64-gnu"
+  - "@oxlint/binding-linux-arm64-musl"
+  - "@oxlint/binding-linux-ppc64-gnu"
+  - "@oxlint/binding-linux-riscv64-gnu"
+  - "@oxlint/binding-linux-riscv64-musl"
+  - "@oxlint/binding-linux-s390x-gnu"
+  - "@oxlint/binding-linux-x64-gnu"
+  - "@oxlint/binding-linux-x64-musl"
+  - "@oxlint/binding-openharmony-arm64"
+  - "@oxlint/binding-win32-arm64-msvc"
+  - "@oxlint/binding-win32-ia32-msvc"
+  - "@oxlint/binding-win32-x64-msvc"
+  - ws
 allowBuilds:
   '@taufik-nurrohman/color-picker': true
   canvas: true

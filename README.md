@@ -9,7 +9,7 @@ My honest reaction when I saw his version
 
 Open-source Spec Ops wave survival fork of Survev (surviv.io-style battle royale).
 
-- Fireteam release: **1.7** (final official release)
+- Fireteam release: **2.0**
 - Built on Survev **0.3.12**
 - Discord: https://discord.gg/vsUKsPFXQa
 
@@ -23,15 +23,12 @@ Open-source Spec Ops wave survival fork of Survev (surviv.io-style battle royale
 
 ```sh
 bun run survev-setup
-```
-
-That installs dependencies and creates `survev-config.hjson` at the repo root.
-
-Edit the config if you want different ports, squad size, difficulty, or database settings.
-
-```sh
 bun run dev
 ```
+
+The setup asks what you are doing. Pick **this computer**. It writes the config, turns on solo, duo, and squad, and prints the address to open. Friends on your Wi-Fi use that address. For the internet, pick that option and forward only port **3000**.
+
+Admin, bans, and extra game PCs: `http://that-address/admin` (dev login `admin` / `fireteam` until you change it).
 
 This starts four processes:
 

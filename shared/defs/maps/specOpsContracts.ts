@@ -37,6 +37,11 @@ export const SpecOpsContractWeaponPool = [
     "vector",
     "famas",
     "deagle",
+    "mpx",
+    "g36",
+    "ksg",
+    "m24",
+    "p226",
 ] as const;
 export const SpecOpsContractWeaponCashMult = 3;
 

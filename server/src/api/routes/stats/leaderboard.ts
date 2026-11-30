@@ -35,6 +35,13 @@ leaderboardRouter.post(
     async (c) => {
         const params = c.req.valid("json");
 
+        // Spec Ops rounds always come from Fireteam local_match_data (SQLite), even when
+        // accounts use Postgres/MariaDB from upstream Survev. BR tables are not the board.
+        if (params.type === "waves_survived" && params.mapId === MapId.SpecOps) {
+            const data = queryLocalLeaderboard(params);
+            return c.json<LeaderboardResponse[]>(data, 200);
+        }
+
         if (!Config.database.enabled) {
             const data = queryLocalLeaderboard(params);
             return c.json<LeaderboardResponse[]>(data, 200);
@@ -156,71 +163,66 @@ async function wavesSurvivedLeaderboardQuery(
     const limitSql = limit == null ? sql`` : sql`LIMIT ${limit}`;
     const useFireteamNames = teamMode === TeamMode.Duo || teamMode === TeamMode.Squad;
 
-    const playerPartition = sql`
+    // Postgres rejects COUNT(DISTINCT ...) OVER (...). Count games in a grouped join.
+    const wavesPartition = (nameColumn: "username" | "squad_name", isTeam: 0 | 1, extraWhere: SQL) => {
+        const name = sql.raw(nameColumn);
+        const nameM = sql.raw(`m.${nameColumn}`);
+        return sql`
         SELECT
-            username,
-            region,
-            game_id,
-            0 AS is_team,
-            waves_survived AS val,
-            time_alive AS time,
-            created_at AS submitted_at,
-            COALESCE(game_version, '') AS version,
-            COALESCE(difficulty, '') AS difficulty,
-            COUNT(DISTINCT game_id) OVER (PARTITION BY username, region) AS games,
+            ${nameM} AS username,
+            m.region,
+            m.game_id,
+            ${sql.raw(String(isTeam))} AS is_team,
+            m.waves_survived AS val,
+            m.time_alive AS time,
+            m.created_at AS submitted_at,
+            COALESCE(m.game_version, '') AS version,
+            COALESCE(m.difficulty, '') AS difficulty,
+            g.games,
             ROW_NUMBER() OVER (
-                PARTITION BY username, region
-                ORDER BY waves_survived DESC,
-                    CASE LOWER(COALESCE(difficulty, ''))
+                PARTITION BY ${nameM}, m.region
+                ORDER BY m.waves_survived DESC,
+                    CASE LOWER(COALESCE(m.difficulty, ''))
                         WHEN 'veteran' THEN 4
                         WHEN 'hardened' THEN 3
                         WHEN 'regular' THEN 2
                         WHEN 'recruit' THEN 1
                         ELSE 0
                     END DESC,
-                    time_alive ASC, created_at DESC
+                    m.time_alive ASC, m.created_at DESC
             ) AS rn
-        FROM match_data
-        WHERE team_mode = ${teamMode}
-            AND map_id = ${mapId}
-            AND waves_survived > 0
-            AND COALESCE(user_banned, false) = false
-            ${useFireteamNames ? sql`AND COALESCE(squad_name, '') = ''` : sql``}
+        FROM match_data m
+        INNER JOIN (
+            SELECT ${name} AS username, region, COUNT(DISTINCT game_id) AS games
+            FROM match_data
+            WHERE team_mode = ${teamMode}
+                AND map_id = ${mapId}
+                AND waves_survived > 0
+                AND COALESCE(user_banned, false) = false
+                ${extraWhere}
+                ${intervalSql}
+            GROUP BY ${name}, region
+        ) g ON g.username = ${nameM} AND g.region = m.region
+        WHERE m.team_mode = ${teamMode}
+            AND m.map_id = ${mapId}
+            AND m.waves_survived > 0
+            AND COALESCE(m.user_banned, false) = false
+            ${extraWhere}
             ${intervalSql}
     `;
+    };
 
-    const squadPartition = sql`
-        SELECT
-            squad_name AS username,
-            region,
-            game_id,
-            1 AS is_team,
-            waves_survived AS val,
-            time_alive AS time,
-            created_at AS submitted_at,
-            COALESCE(game_version, '') AS version,
-            COALESCE(difficulty, '') AS difficulty,
-            COUNT(DISTINCT game_id) OVER (PARTITION BY squad_name, region) AS games,
-            ROW_NUMBER() OVER (
-                PARTITION BY squad_name, region
-                ORDER BY waves_survived DESC,
-                    CASE LOWER(COALESCE(difficulty, ''))
-                        WHEN 'veteran' THEN 4
-                        WHEN 'hardened' THEN 3
-                        WHEN 'regular' THEN 2
-                        WHEN 'recruit' THEN 1
-                        ELSE 0
-                    END DESC,
-                    time_alive ASC, created_at DESC
-            ) AS rn
-        FROM match_data
-        WHERE team_mode = ${teamMode}
-            AND map_id = ${mapId}
-            AND waves_survived > 0
-            AND COALESCE(user_banned, false) = false
-            AND COALESCE(squad_name, '') != ''
-            ${intervalSql}
-    `;
+    const playerPartition = wavesPartition(
+        "username",
+        0,
+        useFireteamNames ? sql`AND COALESCE(squad_name, '') = ''` : sql``,
+    );
+
+    const squadPartition = wavesPartition(
+        "squad_name",
+        1,
+        sql`AND COALESCE(squad_name, '') != ''`,
+    );
 
     const result = useFireteamNames
         ? await db.execute(sql`

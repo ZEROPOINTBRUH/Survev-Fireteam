@@ -271,6 +271,7 @@ ${urlLine}  address: ${q(identity.address)}           // master → this game (:
 client: {
   enabled: ${bool(clientOn, true)}                  // website
   port: ${vitePort}
+  internalPort: ${num(values.vite?.internalPort, 3100)}          // vite behind the public port
 }
 
 database: {

@@ -999,8 +999,9 @@ export class UiManager {
                 case Action.UseItem:
                     if (GameObjectDefs.typeExists(player.m_action.item)) {
                         actionTxt1 = this.localization.translate("game-using");
-                        actionTxt2 = this.localization.translate(
-                            `game-${player.m_action.item}`,
+                        actionTxt2 = helpers.gameItemDisplayName(
+                            player.m_action.item,
+                            (key) => this.localization.translate(key),
                         );
                     }
                     break;
@@ -2434,9 +2435,10 @@ export class UiManager {
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
                 const baseLabel = item.label
-                    || this.localization.translate(`game-hud-${item.sku}`)
-                    || this.localization.translate(`game-${item.sku}`)
-                    || item.sku;
+                    || helpers.gameItemDisplayName(
+                        item.sku,
+                        (key) => this.localization.translate(key),
+                    );
                 const label = item.label
                     || (item.amount && item.amount > 1
                         ? `${baseLabel} (x${item.amount})`
@@ -2474,8 +2476,10 @@ export class UiManager {
             } else {
                 if (ammoItem) {
                     const label = ammoItem.label
-                        || this.localization.translate(`game-hud-${ammoItem.sku}`)
-                        || ammoItem.sku;
+                        || helpers.gameItemDisplayName(
+                            ammoItem.sku,
+                            (key) => this.localization.translate(key),
+                        );
                     this.specOpsShopItems.append(
                         $(
                             `<button type="button" class="ui-specops-shop-row" data-sku="${ammoItem.sku}" data-cost="${ammoCost}"><span class="ui-specops-shop-name">${label}</span><span class="ui-specops-shop-cost">$${ammoCost}</span></button>`,

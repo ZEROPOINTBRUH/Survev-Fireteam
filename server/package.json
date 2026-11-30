@@ -12,6 +12,8 @@
     "dev:game": "cd .. && bun run dev:game",
     "db:generate": "drizzle-kit generate --config=src/api/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config=src/api/drizzle.config.ts",
+    "db:generate:sqlite": "drizzle-kit generate --config=src/api/drizzle.sqlite.config.ts",
+    "db:migrate:sqlite": "drizzle-kit migrate --config=src/api/drizzle.sqlite.config.ts",
     "db:seed": "tsx src/api/db/seed.ts",
     "db:studio": "drizzle-kit studio --config=src/api/drizzle.config.ts",
     "db:wipe": "tsx src/api/db/wipe.ts",

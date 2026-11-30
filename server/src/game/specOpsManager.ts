@@ -63,7 +63,7 @@ import {
     specOpsWaveBonus,
 } from "../../../shared/defs/maps/specOpsShop.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
-import type { ObstacleDef } from "../../../shared/defs/types/obstacle.ts";
+import type { ObstacleDef } from "../../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
 import { GameConfig, TeamMode, type InventoryItem } from "../../../shared/gameConfig.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
 import { coldet, type AABB } from "../../../shared/utils/coldet.ts";
@@ -1673,18 +1673,39 @@ function gunBaseType(type: string): string {
     return type.replace(/_dual$/, "");
 }
 
-const RifleGuns = ["ak47", "hk416", "scar", "m4a1", "famas"] as const;
-const SmgGuns = ["mp5", "mac10", "ump9"] as const;
-const Shotguns = ["m870", "mp220", "m1100"] as const;
-const SniperGuns = ["mosin", "blr", "scout_elite"] as const;
-const ConscriptGuns = ["m9", "ot38", "m1911"] as const;
-const VeteranGuns = ["hk416", "scar", "m4a1", "groza"] as const;
-const StormerGuns = ["vector", "ump9", "mac10"] as const;
-const EnforcerGuns = ["spas12", "saiga", "m1100"] as const;
-const ShockGuns = ["mp5", "mac10", "ump9"] as const;
+/** Weak → strong. Later waves unlock more of the list and still roll the earlier guns. */
+const RifleGuns = ["ak47", "galil", "g36", "hk416", "m16a4", "famas", "aug", "scar", "acr", "ak12"] as const;
+const SmgGuns = ["mp5", "uzi", "mpx", "mac10", "ump9", "pp2000"] as const;
+const SmgGunsLate = ["ump45", "mp5sd", "p90"] as const;
+const Shotguns = ["m870", "ksg", "m1100", "mp220", "spas15", "aa12"] as const;
+const SniperGuns = ["mosin", "m24", "sks", "m110"] as const;
+const SniperGunsLate = ["blr", "scout_elite", "l96"] as const;
+const ConscriptGuns = ["m9", "p226", "ot38", "m1911", "usp"] as const;
+const ConscriptGunsLate = ["m45", "fn57", "rhino"] as const;
+const MachineGuns = ["m249", "dp28", "mg36", "qbb97", "rpk", "pkp", "m60"] as const;
+const VeteranGuns = ["hk416", "g36", "scar", "ak12", "acr", "m4a1", "tavor", "fal", "groza"] as const;
+const StormerGuns = ["vector", "ump9", "mac10", "p90", "ump45", "mp5sd"] as const;
+const EnforcerGuns = ["spas12", "m1100", "ksg", "saiga", "spas15", "aa12"] as const;
+const ShockGuns = ["mp5", "mpx", "uzi", "mac10", "ump9", "ump45"] as const;
 const GunslingerGuns = ["deagle_dual", "p30l_dual", "colt45_dual"] as const;
-const MarauderGuns = ["model94", "colt45", "bar"] as const;
-const BerserkerGuns = ["mac10", "vector"] as const;
+const MarauderGuns = ["model94", "colt45", "sks", "bar", "m45", "fal"] as const;
+const BerserkerGuns = ["mac10", "uzi", "vector", "p90"] as const;
+
+/**
+ * Roll a gun from the front of a weak-to-strong list.
+ * `startCount` guns are available on `firstWave`; one more unlocks every `every` waves.
+ */
+function rollGun(
+    pool: readonly string[],
+    wave: number,
+    firstWave: number,
+    every: number,
+    startCount = 2,
+): string {
+    const steps = Math.max(0, Math.floor((wave - firstWave) / every));
+    const count = Math.min(pool.length, Math.max(1, startCount + steps));
+    return pool[util.randomInt(0, count - 1)]!;
+}
 
 type Phase = "prep" | "combat" | "intermission";
 
@@ -1895,52 +1916,46 @@ function lateEnemyPerks(wave: number, kind: EnemyClass): string[] {
 function pickGun(kind: EnemyClass, wave: number): string {
     const tier = Math.max(1, wave);
     if (kind === "rifle") {
-        const idx = Math.min(RifleGuns.length - 1, Math.floor((tier - 1) / 3));
-        return RifleGuns[util.randomInt(0, idx)];
+        return rollGun(RifleGuns, tier, 1, 3, 3);
     }
     if (kind === "smg") {
-        return SmgGuns[util.randomInt(0, SmgGuns.length - 1)];
+        const pool = tier < 12 ? SmgGuns : [...SmgGuns, ...SmgGunsLate];
+        return pool[util.randomInt(0, pool.length - 1)]!;
     }
     if (kind === "shotgun") {
-        return Shotguns[Math.min(Shotguns.length - 1, Math.floor((tier - 1) / 4))];
+        return rollGun(Shotguns, tier, 1, 5, 2);
     }
     if (kind === "sniper") {
-        return SniperGuns[util.randomInt(0, SniperGuns.length - 1)];
+        const pool = tier < 24 ? SniperGuns : [...SniperGuns, ...SniperGunsLate];
+        return pool[util.randomInt(0, pool.length - 1)]!;
     }
     if (kind === "conscript") {
-        return ConscriptGuns[util.randomInt(0, ConscriptGuns.length - 1)];
+        const pool = tier < 18 ? ConscriptGuns : [...ConscriptGuns, ...ConscriptGunsLate];
+        return pool[util.randomInt(0, pool.length - 1)]!;
     }
     if (kind === "machine_gunner") {
-        const guns = ["m249", "dp28", "pkp", "qbb97"] as const;
-        const idx = Math.min(guns.length - 1, Math.floor((tier - 11) / 4));
-        return guns[Math.max(0, idx)];
+        return rollGun(MachineGuns, tier, 11, 4, 2);
     }
     if (kind === "veteran") {
-        const idx = Math.min(VeteranGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 4));
-        return VeteranGuns[idx];
+        return rollGun(VeteranGuns, tier, 30, 4, 3);
     }
     if (kind === "shock_trooper") {
-        return ShockGuns[Math.min(ShockGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 5))];
+        return rollGun(ShockGuns, tier, 30, 5, 3);
     }
     if (kind === "stormer") {
-        return StormerGuns[Math.min(StormerGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 6))];
+        return rollGun(StormerGuns, tier, 30, 6, 2);
     }
     if (kind === "enforcer") {
-        return EnforcerGuns[Math.min(EnforcerGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 5))];
+        return rollGun(EnforcerGuns, tier, 30, 5, 2);
     }
     if (kind === "gunslinger") {
-        return GunslingerGuns[
-            Math.min(
-                GunslingerGuns.length - 1,
-                Math.floor(Math.max(0, tier - 30) / 6),
-            )
-        ];
+        return rollGun(GunslingerGuns, tier, 30, 6, 2);
     }
     if (kind === "marauder") {
-        return MarauderGuns[Math.min(MarauderGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 5))];
+        return rollGun(MarauderGuns, tier, 30, 5, 2);
     }
     if (kind === "berserker") {
-        return BerserkerGuns[Math.min(BerserkerGuns.length - 1, Math.floor(Math.max(0, tier - 30) / 8))];
+        return rollGun(BerserkerGuns, tier, 30, 8, 2);
     }
     return Loadouts[kind].gun;
 }

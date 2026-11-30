@@ -68,6 +68,8 @@ export interface ConfigType {
      * "live" = debug off, bind 127.0.0.1 if omitted, rate limits on if omitted
      */
     serverMode: ServerMode;
+    /** Optional override for the revision string. Otherwise git HEAD is used. */
+    gitRevision?: string;
 
     /**
      * Derived from api/game/client enabled flags. Prefer those over setting this.
@@ -159,6 +161,8 @@ export interface ConfigType {
         enabled: boolean;
         host: string;
         port: number;
+        /** Vite dev server behind the public proxy. Hjson: `client.internalPort`. */
+        internalPort: number;
     };
 
     /**
@@ -410,6 +414,14 @@ export interface ConfigType {
          * Used to encode IP addresses on the database
          */
         SURVEV_IP_SECRET: string;
+
+        /** Login name for /admin. Defaults to "admin". */
+        ADMIN_USER?: string;
+        /**
+         * Password for /admin. In dev, an empty value means "fireteam".
+         * Live servers must set this or /admin stays closed.
+         */
+        ADMIN_PASSWORD?: string;
 
         /**
          * Discord client ID.

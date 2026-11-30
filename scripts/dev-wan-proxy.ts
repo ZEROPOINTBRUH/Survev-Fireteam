@@ -13,7 +13,7 @@ import { getConfig } from "../config.ts";
 
 const Config = getConfig(false, "");
 const publicPort = Config.vite.port;
-const viteInternalPort = Number(process.env.SURVEV_VITE_INTERNAL_PORT ?? 3100);
+const viteInternalPort = Config.vite.internalPort || 3100;
 const viteTarget = `http://127.0.0.1:${viteInternalPort}`;
 const apiHost = "127.0.0.1";
 const apiPort = Config.apiServer.port;
@@ -128,6 +128,33 @@ function proxyHttp(req: IncomingMessage, res: ServerResponse) {
     if (ip) headers["x-real-ip"] = ip;
 
     const url = new URL(req.url ?? "/", "http://localhost");
+    if (
+        url.pathname === "/admin" || url.pathname.startsWith("/admin/")
+        || url.pathname === "/private" || url.pathname.startsWith("/private/")
+    ) {
+        const proxyReq = http.request(
+            {
+                hostname: apiHost,
+                port: apiPort,
+                path: req.url,
+                method: req.method,
+                headers,
+            },
+            (proxyRes) => {
+                res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
+                proxyRes.pipe(res);
+            },
+        );
+        proxyReq.on("error", (err) => {
+            console.error("[wan-proxy] admin:", err.message);
+            if (!res.headersSent) {
+                res.writeHead(502, { "Content-Type": "text/plain" });
+                res.end("API is not ready yet.");
+            }
+        });
+        req.pipe(proxyReq);
+        return;
+    }
     // Session find_game lives on the game manager (child / colocated), not Vite.
     if (url.pathname === "/session/find_game" || url.pathname.startsWith("/session/")) {
         const proxyReq = http.request(

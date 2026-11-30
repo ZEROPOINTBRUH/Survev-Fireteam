@@ -1,5 +1,5 @@
 import { createCanvas, type Image } from "canvas";
-import { type Bin, MaxRectsPacker, type Rectangle } from "maxrects-packer";
+import { type Bin, type IRectangleInput, MaxRectsPacker } from "maxrects-packer";
 import type { ISpritesheetData } from "pixi.js-legacy";
 import sharp from "sharp";
 import type { Atlas } from "../../shared/defs/mapDefs.ts";
@@ -138,7 +138,7 @@ export class AtlasBuilder {
         await Promise.all(renderPromises);
     }
 
-    async renderSheet(name: string, res: AtlasRes, bin: Bin<Rectangle>) {
+    async renderSheet(name: string, res: AtlasRes, bin: Bin<IRectangleInput>) {
         const scale = AtlasResolutions[res];
 
         const canvas = createCanvas(bin.width * scale, bin.height * scale);

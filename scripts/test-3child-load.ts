@@ -37,14 +37,22 @@ function resolveGameUrl(urls: string[] | undefined, gameId: string): string {
     const m = raw.match(/\/g\/(\d+)\/play/);
     const port = m?.[1];
     if (!port) throw new Error(`bad game url: ${raw}`);
-    const q = gameId ? `?gameId=${encodeURIComponent(gameId)}` : "";
+    let id = gameId;
+    if (!id && raw) {
+        try {
+            id = new URL(raw).searchParams.get("gameId") ?? "";
+        } catch {
+            id = "";
+        }
+    }
+    const q = id ? `?gameId=${encodeURIComponent(id)}` : "";
     return `ws://127.0.0.1:${port}/play${q}`;
 }
 
 function encodeJoin(matchPriv: string, name: string, bot = true): ArrayBuffer {
     const joinMessage = new net.JoinMsg();
     joinMessage.protocol = GameConfig.protocolVersion;
-    joinMessage.matchPriv = matchPriv;
+    joinMessage.joinToken = matchPriv;
     joinMessage.name = name;
     joinMessage.useTouch = false;
     joinMessage.isMobile = false;

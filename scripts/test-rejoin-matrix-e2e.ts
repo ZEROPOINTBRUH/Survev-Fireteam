@@ -13,7 +13,7 @@ import { GameConfig } from "../shared/gameConfig.ts";
 import * as net from "../shared/net/net.ts";
 
 const TEAM_WS = "ws://127.0.0.1:8000/team_v2";
-const REGION = "main";
+const REGION = "local";
 
 type Scenario = {
     name: string;
@@ -61,8 +61,15 @@ function waitMsg(
 }
 
 function connect(url: string): Promise<WebSocket> {
+    const parsed = new URL(url);
+    const hostOk = parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+    const protoOk = parsed.protocol === "ws:" || parsed.protocol === "wss:";
+    if (!hostOk || !protoOk) {
+        return Promise.reject(new Error(`refusing non-local websocket: ${parsed.hostname}`));
+    }
+    const safeUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}`;
     return new Promise((resolve, reject) => {
-        const ws = new WebSocket(url);
+        const ws = new WebSocket(safeUrl);
         ws.binaryType = "arraybuffer";
         ws.onopen = () => resolve(ws);
         ws.onerror = () => reject(new Error(`ws error ${url}`));
@@ -73,7 +80,7 @@ function connect(url: string): Promise<WebSocket> {
 function encodeJoin(matchPriv: string, name: string): ArrayBuffer {
     const joinMessage = new net.JoinMsg();
     joinMessage.protocol = GameConfig.protocolVersion;
-    joinMessage.matchPriv = matchPriv;
+    joinMessage.joinToken = matchPriv;
     joinMessage.name = name;
     joinMessage.useTouch = false;
     joinMessage.isMobile = false;
@@ -93,8 +100,19 @@ function encodeJoin(matchPriv: string, name: string): ArrayBuffer {
 function resolveGameUrl(urls: string[] | undefined, gameId: string): string {
     const raw = urls?.[0] ?? "";
     const m = raw.match(/\/g\/(\d+)\/play/);
-    const port = m?.[1] ?? "9000";
-    const q = gameId ? `?gameId=${encodeURIComponent(gameId)}` : "";
+    const port = Number(m?.[1] ?? "9000");
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("refusing non-local game port");
+    }
+    let id = gameId;
+    if (!id && raw) {
+        try {
+            id = new URL(raw).searchParams.get("gameId") ?? "";
+        } catch {
+            id = "";
+        }
+    }
+    const q = id ? `?gameId=${encodeURIComponent(id)}` : "";
     return `ws://127.0.0.1:${port}/play${q}`;
 }
 
@@ -129,6 +147,7 @@ async function joinGameSocket(
                     if (type === net.MsgType.Joined) {
                         const joined = new net.JoinedMsg();
                         joined.deserialize(ms.getStream());
+                        gws.onmessage = null;
                         clearTimeout(t);
                         resolve({
                             type: "Joined",
@@ -299,7 +318,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
             if (m.type === "state") {
                 throw new Error(`findGame lastError: ${m.data?.room?.lastError}`);
             }
-            const token = m.data.data as string;
+            const token = (m.data.joinToken || m.data.data) as string;
             const gameId = m.data.gameId as string;
             const urls = m.data.urls as string[];
             seat.gameId = gameId;
@@ -347,7 +366,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
             }
             const got = await joinGameSocket(
                 resolveGameUrl(m.data.urls || seat.urls, m.data.gameId || seat.gameId),
-                m.data.data as string,
+                (m.data.joinToken || m.data.data) as string,
                 seat.name,
             );
             if (got.type !== "Joined" || got.playerId !== beforeId) {
@@ -395,7 +414,7 @@ async function runScenario(scenario: Scenario): Promise<ScenarioResult> {
             }
             const got = await joinGameSocket(
                 resolveGameUrl(m.data.urls || seat.urls, m.data.gameId || seat.gameId),
-                m.data.data as string,
+                (m.data.joinToken || m.data.data) as string,
                 seat.name,
             );
             if (got.type !== "Joined" || typeof got.playerId !== "number") {

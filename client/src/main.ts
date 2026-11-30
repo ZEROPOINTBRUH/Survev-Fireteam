@@ -1168,8 +1168,16 @@ export class Application {
                         };
                         if (abort.signal.aborted) return;
                         const session = data.res as typeof data.res & { joinToken?: string };
-                        const joinToken = body.joinToken || session.joinToken || session.data;
-                        if (!sessionRes.ok || body.error || !body.gameId || !body.urls) {
+                        const joinToken = body.joinToken || session.joinToken || session.data || "";
+                        let gameId = body.gameId ?? "";
+                        if (!gameId && body.urls?.[0]) {
+                            try {
+                                gameId = new URL(body.urls[0]).searchParams.get("gameId") ?? "";
+                            } catch {
+                                gameId = "";
+                            }
+                        }
+                        if (!sessionRes.ok || body.error || !gameId || !body.urls?.length || !joinToken) {
                             cbs.error(body.error || "find_game_failed");
                             return;
                         }
@@ -1177,7 +1185,7 @@ export class Application {
                             zone: session.region || "",
                             data: joinToken,
                             joinToken,
-                            gameId: body.gameId,
+                            gameId,
                             urls: body.urls,
                         });
                     } catch {
@@ -1232,14 +1240,14 @@ export class Application {
         });
         this.activeMatchMeta = { region, gameModeIdx, teamRoomUrl };
 
-        const joinGameImpl = (urls: string[], matchData: GameJoinData) => {
+        const joinGameImpl = (urls: string[]) => {
             const url = urls.shift();
             if (!url) {
                 this.onJoinGameError("join_game_failed");
                 return;
             }
             const onFailure = function() {
-                joinGameImpl(urls, matchData);
+                joinGameImpl(urls);
             };
             this.game!.tryJoinGame(
                 url,
@@ -1247,7 +1255,7 @@ export class Application {
                 onFailure,
             );
         };
-        joinGameImpl(urls, matchData);
+        joinGameImpl(urls);
     }
 
     setupRejoinUi() {

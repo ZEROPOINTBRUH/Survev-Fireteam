@@ -61,14 +61,17 @@ export class MainView {
             type = "waves_survived";
         }
         const interval = helpers.getParameterByName<LeaderboardRequest["interval"]>("t") || "alltime";
-        const teamMode = helpers.getParameterByName("team") || "solo";
+        const teamMode = (helpers.getParameterByName("team") || "solo") as
+            | "solo"
+            | "duo"
+            | "squad";
         const mapId = String(MapId.SpecOps);
 
-        const args: LeaderboardRequest = {
-            type: type,
-            interval: interval,
-            teamMode: teamMode as unknown as number,
-            mapId: mapId as unknown as number,
+        const args = {
+            type,
+            interval,
+            teamMode,
+            mapId,
             // Full stats page: every stored ranked row (menu sidebar still caps at 100).
             maxCount: 0,
         };
@@ -80,11 +83,11 @@ export class MainView {
             contentType: "application/json; charset=utf-8",
             success: (data) => {
                 this.data = {
-                    type: type,
-                    interval: interval,
-                    teamMode: teamMode as unknown as number,
-                    mapId: mapId as unknown as number,
-                    data: data,
+                    type,
+                    interval,
+                    teamMode,
+                    mapId: MapId.SpecOps,
+                    data,
                 };
             },
             error: () => {

@@ -8,6 +8,6 @@
     "../server/src/api/routes/private/private.ts"
   ],
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node", "bun"]
   }
 }

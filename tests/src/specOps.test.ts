@@ -63,6 +63,7 @@ import { BitStream, MsgType, SpectateMsg } from "../../shared/net/net.ts";
 import { KillMsg } from "../../shared/net/killMsg.ts";
 import { ObjectType } from "../../shared/net/objectSerializeFns.ts";
 import { SpectateAction } from "../../shared/net/spectateMsg.ts";
+import type { Client } from "../../server/src/game/client.ts";
 import { NoOpSocket } from "../../server/src/game/socket.ts";
 import { coldet } from "../../shared/utils/coldet.ts";
 import { collider } from "../../shared/utils/collider.ts";
@@ -679,14 +680,14 @@ test("Spec Ops late-game units replace weak fodder after wave 29", () => {
 
     const veteran = game.specOps!.spawnEnemyPublic("veteran");
     expect(veteran.name).toBe("Veteran");
-    expect(["hk416", "scar", "m4a1", "groza"]).toContain(
+    expect(["hk416", "g36", "scar", "ak12", "acr", "m4a1", "tavor", "fal", "groza"]).toContain(
         veteran.weapons[GameConfig.WeaponSlot.Primary].type,
     );
     expect(veteran.chest).toBeTruthy();
 
     const shock = game.specOps!.spawnEnemyPublic("shock_trooper");
     expect(shock.name).toBe("Shock Trooper");
-    expect(["mp5", "mac10", "ump9"]).toContain(
+    expect(["mp5", "mpx", "uzi", "mac10", "ump9", "ump45"]).toContain(
         shock.weapons[GameConfig.WeaponSlot.Primary].type,
     );
 
@@ -697,13 +698,13 @@ test("Spec Ops late-game units replace weak fodder after wave 29", () => {
 
     const stormer = game.specOps!.spawnEnemyPublic("stormer");
     expect(stormer.name).toBe("Stormer");
-    expect(["vector", "ump9", "mac10"]).toContain(
+    expect(["vector", "ump9", "mac10", "p90", "ump45", "mp5sd"]).toContain(
         stormer.weapons[GameConfig.WeaponSlot.Primary].type,
     );
 
     const enforcer = game.specOps!.spawnEnemyPublic("enforcer");
     expect(enforcer.name).toBe("Enforcer");
-    expect(["spas12", "saiga", "m1100"]).toContain(
+    expect(["spas12", "m1100", "ksg", "saiga", "spas15", "aa12"]).toContain(
         enforcer.weapons[GameConfig.WeaponSlot.Primary].type,
     );
 
@@ -1089,7 +1090,7 @@ test("Spec Ops machine gunners appear from wave 11", () => {
 
     const gunner = game.specOps!.spawnEnemyPublic("machine_gunner");
     expect(gunner.specOpsKind).toBe("enemy");
-    expect(["m249", "dp28", "pkp", "qbb97"]).toContain(
+    expect(["m249", "dp28", "mg36", "qbb97", "rpk", "pkp", "m60"]).toContain(
         gunner.weapons[GameConfig.WeaponSlot.Primary].type,
     );
     expect(gunner.hasPerk("firepower")).toBe(true);
@@ -1857,13 +1858,11 @@ test("IR strobe cleans up after airstrikes and bomb/smoke decals expire", () => 
     player.invManager.set("strobe", 2);
     player.weaponManager.setWeapon(GameConfig.WeaponSlot.Throwable, "strobe", 0);
     player.weaponManager.setCurWeapIndex(GameConfig.WeaponSlot.Throwable);
-    player.throwableState = "holding";
     player.shootStart = true;
     player.shootHold = true;
     for (let i = 0; i < 5; i++) game.update(0.05);
     player.shootStart = false;
     player.shootHold = false;
-    player.throwableState = "throwing";
     for (let i = 0; i < 10; i++) game.update(0.05);
 
     let clearedAt = -1;
@@ -2653,7 +2652,7 @@ test("Spec Ops conscripts swarm after wave 12", () => {
     expect(conscripts.length).toBeGreaterThanOrEqual(2);
     expect(conscripts.every((p) => p.health <= 42)).toBe(true);
     expect(conscripts.every((p) => !p.chest && !p.helmet)).toBe(true);
-    const pistols = ["m9", "ot38", "m1911"];
+    const pistols = ["m9", "p226", "ot38", "m1911", "usp", "m45", "fn57", "rhino"];
     expect(conscripts.every((p) => pistols.includes(p.weapons[GameConfig.WeaponSlot.Primary].type))).toBe(true);
 });
 
@@ -2666,7 +2665,7 @@ test("Spec Ops snipers join after wave 16 and shoot from far with poor accuracy"
     const loadout = game.specOps!.aiLoadout(sniper)!;
     expect(sniper.name).toBe("Sniper");
     expect(sniper.hasPerk("targeting")).toBe(false);
-    expect(["mosin", "blr", "scout_elite"]).toContain(
+    expect(["mosin", "m24", "sks", "m110", "blr", "scout_elite", "l96"]).toContain(
         sniper.weapons[GameConfig.WeaponSlot.Primary].type,
     );
     expect(loadout.range).toBeGreaterThanOrEqual(50);
@@ -3061,8 +3060,8 @@ test("maxSquadSize is clamped and used as Spec Ops squad cap", () => {
 test("Spec Ops join tokens are issued for the whole party and last long enough", () => {
     const game = createGame(TeamMode.Duo, "test_specops");
     game.addJoinTokens([
-        { token: "a", userId: null, ip: "127.0.0.1" },
-        { token: "b", userId: null, ip: "127.0.0.2" },
+        { joinToken: "a", userId: null, ip: "127.0.0.1" },
+        { joinToken: "b", userId: null, ip: "127.0.0.2" },
     ], true);
     expect(game.pendingJoinTokens()).toBe(2);
     expect(game.joinTokens.get("a")!.expiresAt).toBeGreaterThan(Date.now() + 30_000);
@@ -3071,17 +3070,18 @@ test("Spec Ops join tokens are issued for the whole party and last long enough",
 test("Spec Ops no-fill lobbies lock so randoms cannot join", () => {
     const game = createGame(TeamMode.Squad, "test_specops");
     game.addJoinTokens([
-        { token: "a", userId: null, ip: "127.0.0.1" },
-        { token: "b", userId: null, ip: "127.0.0.2" },
+        { joinToken: "a", userId: null, ip: "127.0.0.1" },
+        { joinToken: "b", userId: null, ip: "127.0.0.2" },
     ], false);
 
     expect(game.pendingJoinTokens()).toBe(2);
     expect(game.specOps!.joinLocked).toBe(true);
     expect(game.canJoin).toBe(false);
-    expect(game.joinTokens.get("a")!.groupData.autoFill).toBe(false);
+    const issued = game.joinTokens.get("a");
+    expect(issued?.type === "join" && issued.data.groupData.autoFill).toBe(false);
 
     game.addJoinTokens([
-        { token: "random", userId: null, ip: "127.0.0.3" },
+        { joinToken: "random", userId: null, ip: "127.0.0.3" },
     ], true);
     expect(game.pendingJoinTokens()).toBe(2);
     expect(game.joinTokens.has("random")).toBe(false);
@@ -3090,7 +3090,7 @@ test("Spec Ops no-fill lobbies lock so randoms cannot join", () => {
 test("Spec Ops solo closes join when a slot is reserved by a pending token", () => {
     const game = createGame(TeamMode.Solo, "test_specops");
     expect(game.specOps!.allowJoin).toBe(true);
-    game.addJoinTokens([{ token: "solo1", userId: null, ip: "127.0.0.1" }], true);
+    game.addJoinTokens([{ joinToken: "solo1", userId: null, ip: "127.0.0.1" }], true);
     expect(game.pendingJoinTokens()).toBe(1);
     expect(game.specOps!.allowJoin).toBe(false);
     expect(game.canJoin).toBe(false);
@@ -3135,7 +3135,7 @@ test("Spec Ops locks empty squad seats after wave 10", () => {
     expect(game.canJoin).toBe(false);
 
     game.addJoinTokens([
-        { token: "late", userId: null, ip: "127.0.0.1" },
+        { joinToken: "late", userId: null, ip: "127.0.0.1" },
     ], true);
     expect(game.pendingJoinTokens()).toBe(0);
 });
@@ -3157,7 +3157,7 @@ test("Spec Ops players can lock the lobby with L so no one else can join", () =>
     expect(game.specOps!.hudWaveId).toBe(SpecOpsJoinLockFlag);
 
     game.addJoinTokens([
-        { token: "late", userId: null, ip: "127.0.0.1" },
+        { joinToken: "late", userId: null, ip: "127.0.0.1" },
     ], true);
     expect(game.pendingJoinTokens()).toBe(0);
 
@@ -4483,7 +4483,7 @@ test("Spec Ops reconnect tokens still accept while the empty lobby is winding do
     expect(game.specOps!.allowJoin).toBe(false);
     expect(game.specOps!.allowReconnectTokens).toBe(true);
 
-    game.addJoinTokens([{ token: "reconnect", userId: null, ip: "127.0.0.1" }], true);
+    game.addJoinTokens([{ joinToken: "reconnect", userId: null, ip: "127.0.0.1" }], true);
     expect(game.pendingJoinTokens()).toBe(1);
     expect(game.joinTokens.has("reconnect")).toBe(true);
 });
@@ -4498,7 +4498,7 @@ test("Spec Ops force-reclaims seat when old socket still looks live (page reload
 
     game.addJoinTokens(
         [{
-            token: "reload-race",
+            joinToken: "reload-race",
             userId: null,
             ip: "127.0.0.1",
             reclaimPlayerId: player.__id,
@@ -4508,11 +4508,21 @@ test("Spec Ops force-reclaims seat when old socket still looks live (page reload
 
     const joinMsg = new JoinMsg();
     joinMsg.protocol = GameConfig.protocolVersion;
-    joinMsg.matchPriv = "reload-race";
+    joinMsg.joinToken = "reload-race";
     joinMsg.name = "Operator";
 
-    const newSocket = new NoOpSocket();
-    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, joinMsg);
+    const newSocket = new NoOpSocket<Client>();
+    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, {
+        userId: null,
+        findGameIp: "127.0.0.1",
+        reclaimPlayerId: player.__id,
+        groupData: {
+            autoFill: false,
+            playerCount: 1,
+            groupHashToJoin: "",
+            squadName: "",
+        },
+    }, joinMsg);
     expect(reconnected).toBeTruthy();
     expect(reconnected!.player).toBe(player);
     expect(player.client.socket).toBe(newSocket);
@@ -4530,7 +4540,7 @@ test("Spec Ops mints reclaim token while seat still looks connected (join locked
 
     const accepted = game.addJoinTokens(
         [{
-            token: "reload-live",
+            joinToken: "reload-live",
             userId: null,
             ip: "127.0.0.1",
             reclaimPlayerId: player.__id,
@@ -4548,17 +4558,26 @@ test("Spec Ops reclaim matches uniqueInGameNames suffix from lobby name", () => 
     player.client.disconnected = true;
 
     game.addJoinTokens(
-        [{ token: "name-suffix", userId: null, ip: "127.0.0.1" }],
+        [{ joinToken: "name-suffix", userId: null, ip: "127.0.0.1" }],
         false,
     );
 
     const joinMsg = new JoinMsg();
     joinMsg.protocol = GameConfig.protocolVersion;
-    joinMsg.matchPriv = "name-suffix";
+    joinMsg.joinToken = "name-suffix";
     joinMsg.name = "Operator";
 
-    const newSocket = new NoOpSocket();
-    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, joinMsg);
+    const newSocket = new NoOpSocket<Client>();
+    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, {
+        userId: null,
+        findGameIp: "127.0.0.1",
+        groupData: {
+            autoFill: false,
+            playerCount: 1,
+            groupHashToJoin: "",
+            squadName: "",
+        },
+    }, joinMsg);
     expect(reconnected).toBeTruthy();
     expect(reconnected!.player).toBe(player);
 });
@@ -4572,17 +4591,26 @@ test("Spec Ops reclaim does not collapse distinct -N callsigns onto one seat", (
     b.client.disconnected = true;
 
     game.addJoinTokens(
-        [{ token: "op1-reclaim", userId: null, ip: "127.0.0.1" }],
+        [{ joinToken: "op1-reclaim", userId: null, ip: "127.0.0.1" }],
         false,
     );
 
     const joinMsg = new JoinMsg();
     joinMsg.protocol = GameConfig.protocolVersion;
-    joinMsg.matchPriv = "op1-reclaim";
+    joinMsg.joinToken = "op1-reclaim";
     joinMsg.name = "Op-1";
 
-    const newSocket = new NoOpSocket();
-    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, joinMsg);
+    const newSocket = new NoOpSocket<Client>();
+    const reconnected = game.clientBarn.addClientWithPlayer(newSocket, {
+        userId: null,
+        findGameIp: "127.0.0.1",
+        groupData: {
+            autoFill: false,
+            playerCount: 1,
+            groupHashToJoin: "",
+            squadName: "",
+        },
+    }, joinMsg);
     expect(reconnected).toBeTruthy();
     expect(reconnected!.player).toBe(b);
     expect(reconnected!.player).not.toBe(a);
@@ -4604,13 +4632,13 @@ test("Spec Ops no-fill reconnect tokens work after disconnect", () => {
     expect(game.specOps!.disconnectedHumanCount()).toBe(1);
 
     const accepted = game.addJoinTokens(
-        [{ token: "reclaim", userId: null, ip: "127.0.0.1" }],
+        [{ joinToken: "reclaim", userId: null, ip: "127.0.0.1" }],
         true,
     );
     expect(accepted).toBe(1);
     // Random second seat must not open while only reclaiming.
     expect(
-        game.addJoinTokens([{ token: "random", userId: null, ip: "10.0.0.2" }], true),
+        game.addJoinTokens([{ joinToken: "random", userId: null, ip: "10.0.0.2" }], true),
     ).toBe(0);
 });
 
@@ -4629,10 +4657,10 @@ test("Spec Ops humans never despawn so reconnect can reclaim the seat", () => {
 
 test("Spec Ops rejoin replaces stale pending token for the same IP", () => {
     const game = createGame(TeamMode.Solo, "test_specops");
-    game.addJoinTokens([{ token: "old", userId: null, ip: "127.0.0.1" }], true);
+    game.addJoinTokens([{ joinToken: "old", userId: null, ip: "127.0.0.1" }], true);
     expect(game.pendingJoinTokens()).toBe(1);
 
-    const accepted = game.addJoinTokens([{ token: "new", userId: null, ip: "127.0.0.1" }], true);
+    const accepted = game.addJoinTokens([{ joinToken: "new", userId: null, ip: "127.0.0.1" }], true);
     expect(accepted).toBe(1);
     expect(game.pendingJoinTokens()).toBe(1);
     expect(game.joinTokens.has("old")).toBe(false);
@@ -4645,7 +4673,7 @@ test("Spec Ops keeps all same-IP join tokens for a full squad of 8", () => {
     try {
         const game = createGame(TeamMode.Squad, "test_specops");
         const tokens = Array.from({ length: 8 }, (_, i) => ({
-            token: `tok${i}`,
+            joinToken: `tok${i}`,
             userId: null as string | null,
             ip: "10.0.0.5",
         }));

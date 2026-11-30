@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
     CompactGameModes,
     ConfigType,
@@ -273,6 +274,7 @@ type CompactClientSection = {
     enabled?: boolean;
     port?: number;
     host?: string;
+    internalPort?: number;
 };
 
 type SqlEngineBlock = {
@@ -442,6 +444,7 @@ function applyServiceSections(local: RawLocalConfig): void {
         if (client.enabled !== undefined) local.vite.enabled = client.enabled;
         if (client.port != null) local.vite.port = client.port;
         if (client.host != null) local.vite.host = client.host;
+        if (client.internalPort != null) local.vite.internalPort = client.internalPort;
         delete local.client;
         delete local.web;
         delete local.frontend;
@@ -612,13 +615,17 @@ function connectHost(host: string): string {
     return host;
 }
 
-/** Prefer a real LAN/WAN NIC so remote clients get a reachable game address. */
-function advertiseHost(fromConfig?: string): string {
-    const fromEnv = process.env.SURVEV_ADVERTISE_HOST?.trim();
-    if (fromEnv) return fromEnv;
-    const fromFile = fromConfig?.trim();
-    if (fromFile) return fromFile;
+function isLoopbackHost(hostPort: string): boolean {
+    const host = hostPort.replace(/^\[|\]$/g, "").split(":")[0]?.toLowerCase() ?? "";
+    return host === ""
+        || host === "127.0.0.1"
+        || host === "localhost"
+        || host === "::1"
+        || host === "0.0.0.0";
+}
 
+/** Every non-loopback IPv4 this PC can be reached on (LAN, VPN, public NIC). */
+export function playerConnectHosts(): string[] {
     const nets = os.networkInterfaces();
     const preferred: string[] = [];
     const others: string[] = [];
@@ -642,12 +649,27 @@ function advertiseHost(fromConfig?: string): string {
         }
     }
 
-    return preferred[0] ?? others[0] ?? "127.0.0.1";
+    const seen = new Set<string>();
+    const hosts: string[] = [];
+    for (const ip of [...preferred, ...others]) {
+        if (seen.has(ip)) continue;
+        seen.add(ip);
+        hosts.push(ip);
+    }
+    return hosts;
+}
+
+/** Prefer a real LAN/WAN NIC so remote clients get a reachable game address. */
+function advertiseHost(fromConfig?: string): string {
+    const fromFile = fromConfig?.trim();
+    if (fromFile) return fromFile;
+    return playerConnectHosts()[0] ?? "127.0.0.1";
 }
 
 /** Directory containing survev-config.hjson (absolute path or "" = repo root module dir). */
 export function resolveConfigDirectory(dir: string): string {
-    const moduleDir = import.meta.dirname;
+    const moduleDir = import.meta.dirname
+        || (import.meta.url ? path.dirname(fileURLToPath(import.meta.url)) : process.cwd());
     const candidates: string[] = [];
 
     const fromEnv = process.env.SURVEV_CONFIG_DIR?.trim();
@@ -673,6 +695,7 @@ export function getConfig(isProduction: boolean, dir: string) {
 
     const config: ConfigType = {
         serverMode: isProduction ? "live" : "dev",
+        gitRevision: "",
         instanceRole: "all",
         bind: "0.0.0.0",
         apiServer: {
@@ -694,6 +717,7 @@ export function getConfig(isProduction: boolean, dir: string) {
             // Listen on all interfaces so LAN/WAN clients can open the site.
             host: "0.0.0.0",
             port: 3000,
+            internalPort: 3100,
         },
         regions: {},
         proxies: {},
@@ -960,7 +984,7 @@ export function getConfig(isProduction: boolean, dir: string) {
 
     if (isDev) {
         // API talks to the game server over loopback; clients get a LAN/WAN host.
-        // Override with SURVEV_ADVERTISE_HOST or regions.local.publicAddress in hjson.
+        // Override with advertiseHost or game.url in hjson.
         config.regions.local ??= {
             https: false,
             name: "Local",
@@ -972,6 +996,15 @@ export function getConfig(isProduction: boolean, dir: string) {
         config.regions.local.publicAddress ??= `${publicHost}:${config.gameServer.port}`;
         // API → game manager is always on-machine; never use LAN/WAN address here.
         config.regions.local.address = `127.0.0.1:${config.gameServer.port}`;
+        // A loopback game.url is the private manager, not an address other PCs can open.
+        // Players use the website port; it tunnels the match socket.
+        const liveRegion =
+            config.regions[config.gameServer.thisRegion] ?? config.regions.local;
+        if (liveRegion && isLoopbackHost(liveRegion.publicAddress ?? "")) {
+            const playerHost = `${publicHost}:${config.vite.port}`;
+            liveRegion.publicAddress = playerHost;
+            liveRegion.url = `http://${playerHost}`;
+        }
         // Vite proxies game WS at /g/<port>/play and sets X-Real-IP.
         config.apiServer.proxyIPHeader ??= "X-Real-IP";
         config.gameServer.proxyIPHeader ??= "X-Real-IP";

@@ -124,7 +124,9 @@ export const LEADERBOARD_HARD_MAX_COUNT = 50_000;
 
 export const zLeaderboardsRequest = z.object({
     interval: z.enum(["daily", "weekly", "alltime"]),
-    mapId: z.enum(VALID_MAP_IDS).transform((v) => Number(v)),
+    mapId: z
+        .union([z.enum(VALID_MAP_IDS), z.number().int()])
+        .transform((v) => Number(v)),
     type: z.enum([
         "most_kills",
         "most_damage_dealt",

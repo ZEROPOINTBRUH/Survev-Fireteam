@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_SPELLSYNC_PUBLIC_TOKEN = Config.secrets.SPELLSYNC_PUBLIC_TOKEN;
 
     const plugins: PluginOption[] = [
-        ejsPlugin(),
+        ejsPlugin(), // stats / Fireteam EJS templates (client: false)
         ...atlasBuilderPlugin(mode === "production"),
         svgoPlugin(),
     ];
@@ -124,7 +124,9 @@ export default defineConfig(({ mode }) => {
                 configure: (proxy) => {
                     configureProxySockets(proxy);
                     proxy.on("proxyReq", (proxyReq, req) => {
-                        const raw = req.socket.remoteAddress || "";
+                        const header = req.headers["x-real-ip"] || req.headers["x-forwarded-for"];
+                        const fromHeader = (Array.isArray(header) ? header[0] : header)?.split(",")[0]?.trim();
+                        const raw = fromHeader || req.socket.remoteAddress || "";
                         const ip = raw.replace(/^::ffff:/, "");
                         if (ip) proxyReq.setHeader("X-Real-IP", ip);
                     });

@@ -1,4 +1,6 @@
 import { Database } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -6,7 +8,7 @@ import {
     type LeaderboardResponse,
     resolveLeaderboardLimit,
 } from "../../../../shared/types/stats.ts";
-import { TeamMode } from "../../../../shared/gameConfig.ts";
+import { MapId, TeamMode } from "../../../../shared/gameConfig.ts";
 import { Config } from "../../config.ts";
 import type { SaveGameBody } from "../../utils/types.ts";
 import { isMongo } from "./dialect.ts";
@@ -28,6 +30,35 @@ type StoreLogger = {
 
 let sqlite: Database | null = null;
 
+function ensureLocalMatchColumns(database: Database) {
+    const present = new Set(
+        database
+            .query("PRAGMA table_info(local_match_data)")
+            .all()
+            .map((row) => (row as { name: string }).name),
+    );
+    if (!present.size) return;
+    const add = (name: string, ddl: string) => {
+        if (!present.has(name)) database.exec(ddl);
+    };
+    add(
+        "waves_survived",
+        "ALTER TABLE local_match_data ADD COLUMN waves_survived INTEGER NOT NULL DEFAULT 0",
+    );
+    add(
+        "squad_name",
+        "ALTER TABLE local_match_data ADD COLUMN squad_name TEXT NOT NULL DEFAULT ''",
+    );
+    add(
+        "game_version",
+        "ALTER TABLE local_match_data ADD COLUMN game_version TEXT NOT NULL DEFAULT ''",
+    );
+    add(
+        "difficulty",
+        "ALTER TABLE local_match_data ADD COLUMN difficulty TEXT NOT NULL DEFAULT ''",
+    );
+}
+
 function getDb() {
     if (!sqlite) {
         const dir = path.dirname(DB_PATH);
@@ -39,77 +70,12 @@ function getDb() {
         sqlite.exec("PRAGMA journal_mode = WAL;");
         sqlite.exec("PRAGMA synchronous = NORMAL;");
         sqlite.exec("PRAGMA busy_timeout = 5000;");
-        sqlite.exec(`CREATE TABLE IF NOT EXISTS local_match_data (
-            user_id TEXT DEFAULT '',
-            user_banned INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            region TEXT NOT NULL,
-            map_id INTEGER NOT NULL,
-            game_id TEXT NOT NULL,
-            map_seed INTEGER NOT NULL,
-            username TEXT NOT NULL,
-            player_id INTEGER NOT NULL,
-            team_mode INTEGER NOT NULL,
-            team_count INTEGER NOT NULL,
-            team_total INTEGER NOT NULL,
-            team_id INTEGER NOT NULL,
-            time_alive INTEGER NOT NULL,
-            rank INTEGER NOT NULL,
-            died INTEGER NOT NULL,
-            kills INTEGER NOT NULL,
-            team_kills INTEGER NOT NULL DEFAULT 0,
-            damage_dealt INTEGER NOT NULL,
-            damage_taken INTEGER NOT NULL,
-            killer_id INTEGER NOT NULL,
-            killed_ids TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT '',
-            waves_survived INTEGER NOT NULL DEFAULT 0,
-            squad_name TEXT NOT NULL DEFAULT '',
-            game_version TEXT NOT NULL DEFAULT '',
-            difficulty TEXT NOT NULL DEFAULT '',
-            synced INTEGER NOT NULL DEFAULT 0,
-            PRIMARY KEY (game_id, player_id)
-        )`);
-        sqlite.exec(
-            `CREATE INDEX IF NOT EXISTS idx_local_match_leaderboard
-            ON local_match_data (team_mode, map_id, time_alive DESC)`,
-        );
-        try {
-            sqlite.exec(
-                `ALTER TABLE local_match_data ADD COLUMN waves_survived INTEGER NOT NULL DEFAULT 0`,
-            );
-        } catch {
-            // Column already exists on upgraded local DBs.
-        }
-        try {
-            sqlite.exec(
-                `ALTER TABLE local_match_data ADD COLUMN squad_name TEXT NOT NULL DEFAULT ''`,
-            );
-        } catch {
-            // Column already exists on upgraded local DBs.
-        }
-        try {
-            sqlite.exec(
-                `ALTER TABLE local_match_data ADD COLUMN game_version TEXT NOT NULL DEFAULT ''`,
-            );
-        } catch {
-            // Column already exists on upgraded local DBs.
-        }
-        try {
-            sqlite.exec(
-                `ALTER TABLE local_match_data ADD COLUMN difficulty TEXT NOT NULL DEFAULT ''`,
-            );
-        } catch {
-            // Column already exists on upgraded local DBs.
-        }
-        sqlite.exec(
-            `CREATE INDEX IF NOT EXISTS idx_local_match_waves
-            ON local_match_data (team_mode, map_id, waves_survived DESC)`,
-        );
-        sqlite.exec(
-            `CREATE INDEX IF NOT EXISTS idx_local_match_squad_name
-            ON local_match_data (team_mode, map_id, squad_name)`,
-        );
+        // Older files already have the table. Add missing columns before the
+        // migration's CREATE INDEX statements run.
+        ensureLocalMatchColumns(sqlite);
+        migrate(drizzle(sqlite), {
+            migrationsFolder: path.join(import.meta.dirname, "drizzle-sqlite"),
+        });
     }
     return sqlite;
 }
@@ -224,6 +190,10 @@ export function queryLocalLeaderboard(params: LeaderboardRequest): LeaderboardRe
     const database = getDb();
     const { interval, mapId, teamMode, type } = params;
     const limit = resolveLeaderboardLimit(params.maxCount);
+    // Older builds stored Spec Ops rows on wrong map ids (0 / faction potato).
+    const mapClause = type === "waves_survived" && mapId === MapId.SpecOps
+        ? `AND map_id IN (${MapId.SpecOps}, ${MapId.Main}, ${MapId.FactionPotato})`
+        : `AND map_id = $mapId`;
 
     if (type !== "longest_survived" && type !== "waves_survived") {
         return [];
@@ -290,7 +260,7 @@ export function queryLocalLeaderboard(params: LeaderboardRequest): LeaderboardRe
             ) AS rn
         FROM local_match_data
         WHERE team_mode = $teamMode
-            AND map_id = $mapId
+            ${mapClause}
             ${intervalClause}
             ${wavesFilter}
             ${extraWhere}
@@ -356,7 +326,7 @@ export function queryLocalLeaderboard(params: LeaderboardRequest): LeaderboardRe
              FROM local_match_data
              WHERE game_id = $gameId
                AND team_mode = $teamMode
-               AND map_id = $mapId
+               ${mapClause}
                AND IFNULL(squad_name, '') = $squadName
              ORDER BY username COLLATE NOCASE`,
         )

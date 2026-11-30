@@ -7,7 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import pkgJson from "../../../package.json" with { type: "json" };
 import { type FindGameResponse, type PublicGamesResponse, type SiteInfoRes, zFindGameBody } from "../../../shared/types/api.ts";
-import { Config, loadedConfigPath } from "../config.ts";
+import { Config, loadedConfigPath, playerConnectHosts } from "../config.ts";
 import { GIT_VERSION } from "../utils/gitRevision.ts";
 import { logErrorToWebhook } from "../utils/logger.ts";
 import { appendClientLog, appendClientLogs } from "../utils/clientLogStore.ts";
@@ -20,6 +20,7 @@ import { deleteExpiredSessions, validateSessionToken } from "./auth/index.ts";
 import { rateLimitMiddleware, validateParams } from "./auth/middleware.ts";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema.ts";
 import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
+import { adminRouter } from "./routes/admin.ts";
 import { PrivateRouter } from "./routes/private/private.ts";
 import { StatsRouter } from "./routes/stats/StatsRouter.ts";
 import { AuthRouter } from "./routes/user/AuthRouter.ts";
@@ -84,6 +85,7 @@ app.use(
 // @TODO: figure out the origins for this..
 // app.use(csrf())
 
+app.route("/", adminRouter);
 app.route("/api/user/", UserRouter);
 app.route("/api/auth/", AuthRouter);
 app.route("/api/", StatsRouter);
@@ -107,11 +109,7 @@ app.post("/api/find_game", (c) => {
 });
 
 app.post("/api/find_game_v2", validateParams(zFindGameBody), async (c) => {
-    const ip = getHonoIp(c, Config.apiServer.proxyIPHeader);
-
-    if (!ip) {
-        return c.json<FindGameResponse>({ type: "error", error: "invalid_ip" }, 500);
-    }
+    const ip = getHonoIp(c, Config.apiServer.proxyIPHeader) || "127.0.0.1";
 
     if (findGameRateLimit.isRateLimited(ip)) {
         return c.json<FindGameResponse>({ type: "error", error: "rate_limited" }, 429);
@@ -349,6 +347,19 @@ server.logger.info(`Config: ${loadedConfigPath}`);
 server.logger.info(`Region: ${Config.gameServer.thisRegion}`);
 server.logger.info(`Listening on ${Config.apiServer.host}:${Config.apiServer.port} (HTTP / team lobby)`);
 server.logger.info("Press Ctrl+C to exit.");
+{
+    const sitePort = Config.vite.port;
+    const hosts = playerConnectHosts();
+    server.logger.info(`This PC: http://127.0.0.1:${sitePort}`);
+    if (hosts.length) {
+        server.logger.info(
+            `Other PCs on your networks: ${hosts.map((ip) => `http://${ip}:${sitePort}`).join("  ")}`,
+        );
+    }
+    server.logger.info(
+        `Internet players need TCP ${sitePort} forwarded to this PC, then they open http://YOUR_PUBLIC_IP:${sitePort}`,
+    );
+}
 
 // Take today's backup on boot (no-op if already present), then prune >90d copies.
 backupLocalMatchDatabase(server.logger);

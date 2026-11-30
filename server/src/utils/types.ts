@@ -102,6 +102,10 @@ export type FindGamePrivateBody = z.infer<typeof zFindGamePrivateBody>;
 export type FindGamePrivateRes =
     | {
         urls: string[];
+        /** Present so the client can open the match. The id is also on the play URL. */
+        gameId: string;
+        /** Same token the master already handed the browser. */
+        joinToken?: string;
     }
     | { error: FindGamePrivateError };
 

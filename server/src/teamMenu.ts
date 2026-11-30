@@ -537,6 +537,8 @@ class Room {
             player.inGame = true;
             player.send("joinGame", {
                 joinToken: token,
+                data: token,
+                gameId,
                 urls: res.urls,
             });
         }

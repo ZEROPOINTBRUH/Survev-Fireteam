@@ -68,6 +68,24 @@ class Region {
             && Date.now() - this.lastUpdateTime < REGION_HEARTBEAT_STALE_MS;
     }
 
+    /** POST JSON to this game node's private API (handshake key required). */
+    async fetch<T>(path: string, body: unknown): Promise<T | undefined> {
+        const address = this.data.address?.trim();
+        if (!address) return undefined;
+        const url = `http://${address}/${path.replace(/^\//, "")}`;
+        const res = await fetch(url, {
+            method: "POST",
+            headers: {
+                "content-type": "application/json",
+                "survev-api-key": Config.secrets.SURVEV_API_KEY,
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!res.ok) return undefined;
+        return await res.json() as T;
+    }
+
     applyEndpoint(data: RegionEndpoint) {
         this.data = { ...this.data, ...data };
     }

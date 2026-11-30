@@ -1,6 +1,7 @@
 import { execSync } from "node:child_process";
+import { Config } from "../config.ts";
 
-export let GIT_VERSION = process.env.SURVEV_GIT_REV?.trim() || "Unknown";
+export let GIT_VERSION = Config.gitRevision?.trim() || "Unknown";
 if (GIT_VERSION === "Unknown") {
     try {
         GIT_VERSION = execSync("git rev-parse HEAD", {

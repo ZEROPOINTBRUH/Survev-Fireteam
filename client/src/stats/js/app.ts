@@ -80,7 +80,8 @@ export class App {
         this.localization.setLocale(this.config.get("language") as AcceptedLocales);
         this.localization.localizeIndex();
 
-        window.addEventListener("load", () => {
+        // Vite serves this entry as a deferred ES module, so `load` often fires before we run.
+        const boot = () => {
             SDK.ensureNitroReady()
                 .catch(() => {})
                 .finally(() => {
@@ -90,7 +91,12 @@ export class App {
                         this.setView("main");
                     }
                 });
-        });
+        };
+        if (document.readyState === "complete") {
+            boot();
+        } else {
+            window.addEventListener("load", boot);
+        }
     }
 
     updateAds(name: Routes) {

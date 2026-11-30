@@ -1125,7 +1125,10 @@ export class UiManager2 {
             dom.rareLootMessage.icon.style.backgroundImage = lootImg
                 ? `url('${lootImg}')`
                 : "none";
-            const lootName = this.localization.translate(`game-${lootType}`);
+            const lootName = helpers.gameItemDisplayName(
+                lootType,
+                (key) => this.localization.translate(key),
+            );
 
             dom.rareLootMessage.name.innerHTML = lootName;
         }
@@ -1297,8 +1300,10 @@ export class UiManager2 {
                 let weaponTransformCss = "";
                 const weaponDef = GameObjectDefs.typeToDefSafe(weaponState.type);
                 if (weaponDef) {
-                    weaponName = this.localization.translate(`game-hud-${weaponState.type}`)
-                        || this.localization.translate(`game-${weaponState.type}`);
+                    weaponName = helpers.gameItemDisplayName(
+                        weaponState.type,
+                        (key) => this.localization.translate(key),
+                    );
                     weaponTransformCss = helpers.getCssTransformFromGameType(weaponState.type);
                 }
 
@@ -1784,7 +1789,10 @@ export class UiManager2 {
             }
             case InteractionType.Loot: {
                 const loot = object as Loot;
-                let txt = this.localization.translate(`game-${loot.type}`) || loot.type;
+                let txt = helpers.gameItemDisplayName(
+                    loot.type,
+                    (key) => this.localization.translate(key),
+                );
                 if (loot.count > 1) {
                     txt += ` (${loot.count})`;
                 }

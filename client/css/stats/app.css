@@ -51,15 +51,123 @@ body.specops-stats {
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
+.stats-navbar .stats-navbar-inner {
+    align-items: center;
+    gap: 12px;
+}
+.stats-navbar .navbar-collapse {
+    flex-grow: 1;
+}
+.stats-nav-primary {
+    align-items: center;
+    gap: 4px;
+}
+.stats-nav-primary .nav-link {
+    font-family: var(--lb-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.stats-nav-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    justify-content: flex-end;
+    margin-top: 8px;
+    width: 100%;
+}
+@media (min-width: 768px) {
+    .stats-nav-tools {
+        margin-top: 0;
+        width: auto;
+    }
+    .stats-navbar .navbar-collapse {
+        align-items: center;
+        display: flex !important;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+    }
+    .stats-nav-primary {
+        flex-direction: row;
+        margin-right: auto;
+    }
+}
+.stats-search-form {
+    align-items: center;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+}
+.stats-search-input {
+    background: rgba(8, 12, 9, 0.75);
+    border-color: var(--lb-line);
+    color: var(--lb-ink);
+    min-width: min(200px, 42vw);
+    width: auto;
+}
+.stats-search-input::placeholder {
+    color: var(--lb-muted);
+}
+.stats-search-input:focus {
+    background: rgba(12, 18, 12, 0.95);
+    border-color: rgba(200, 240, 122, 0.45);
+    box-shadow: none;
+    color: var(--lb-ink);
+}
+.stats-search-go {
+    border-color: rgba(200, 240, 122, 0.45) !important;
+    color: var(--lb-accent) !important;
+    flex-shrink: 0;
+    font-family: var(--lb-display);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.stats-language .nav-link,
+.stats-language .dropdown-toggle {
+    color: var(--lb-muted) !important;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0.35rem 0.5rem;
+}
 .stats-play-btn {
     border-color: rgba(200, 240, 122, 0.45) !important;
     background: rgba(200, 240, 122, 0.08) !important;
-}
-.stats-play-btn .nav-link-bright {
     color: var(--lb-accent) !important;
     font-family: var(--lb-display);
     font-weight: 600;
     letter-spacing: 0.04em;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+.stats-play-btn:hover,
+.stats-play-btn:focus {
+    background: rgba(200, 240, 122, 0.16) !important;
+    color: #fff !important;
+}
+.stats-footer {
+    background: rgba(5, 9, 6, 0.97);
+    border-top: 1px solid var(--lb-line);
+    margin-bottom: 0;
+    margin-top: 56px;
+    padding: 18px 0 28px;
+    position: relative;
+    z-index: 2;
+}
+.stats-footer-row {
+    align-items: center;
+}
+body.specops-stats #footer-copyright {
+    color: var(--lb-muted);
+}
+body.specops-stats #footer-copyright .footer-copyright-more {
+    border-bottom-color: rgba(200, 240, 122, 0.35);
+    color: var(--lb-accent);
 }
 .leaderboard-subtitle {
     color: var(--lb-muted);
@@ -291,11 +399,11 @@ span.highlight {
     }
 }
 #wrapper {
-    display: block;
-    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
     position: relative;
     width: 100%;
-    overflow: auto;
 }
 .navbar {
     z-index: 1;
@@ -1154,8 +1262,8 @@ td.data-player-status {
     color: black;
 }
 #footer {
-    margin-bottom: 12px;
-    margin-top: 56px;
+    margin-bottom: 0;
+    margin-top: auto;
 }
 #footer-copyright {
     color: white;
@@ -1197,9 +1305,11 @@ td.data-player-status {
 #footer-social-links {
     align-items: center;
     display: flex;
-    float: right;
     gap: 10px;
     justify-content: flex-end;
+}
+.stats-footer #footer-social-links {
+    float: none;
 }
 #footer-social-links > a.footer-text-link {
     background: none;
@@ -1346,8 +1456,9 @@ td.data-player-status {
     width: 300px;
 }
 #contentMain {
+    flex: 1 0 auto;
     position: relative;
-    min-height: 60vh;
+    min-height: 50vh;
 }
 #leaderboard-bg {
     display: block !important;

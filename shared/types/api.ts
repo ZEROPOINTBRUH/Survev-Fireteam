@@ -25,6 +25,10 @@ export type FindGameBody = z.infer<typeof zFindGameBody>;
 export interface FindGameMatchData {
     urls: string[];
     joinToken: string;
+    /** Set when the lobby or rejoin flow already knows the match. */
+    gameId?: string;
+    /** Older payloads stored the join secret here instead of joinToken. */
+    data?: string;
 }
 
 export const loadoutSchema = z.object({

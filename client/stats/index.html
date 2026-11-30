@@ -45,33 +45,32 @@
 
     <!-- Navigation -->
     <nav class="navbar navbar-expand-md navbar-dark stats-navbar">
-      <div class='container'>
+      <div class="container stats-navbar-inner">
         <a class="stats-brand navbar-brand" href="/">
           <span class="stats-brand-survev">SURVEV</span>
-          <span class="stats-brand-fireteam" data-l10n="index-fireteam-version">Fireteam 1.7</span>
+          <span class="stats-brand-fireteam" data-l10n="index-fireteam-version">Fireteam 2.0</span>
         </a>
-        <button class="btn btn-outline-success my-2 my-sm-0 stats-play-btn" type="button"><a class="nav-link-bright" href="/" data-l10n='index-play-survevio'>Play Survev Fireteam</a></button>
         <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse ml-lg-2" id="navbarSupportedContent">
-          <ul class="navbar-nav mr-auto">
-            <li class="nav-item m-lg-auto m-1">
-              <a class="nav-link-bright" href="/stats" data-l10n='index-leaderboards'>Leaderboards</a>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav stats-nav-primary">
+            <li class="nav-item">
+              <a class="nav-link nav-link-bright" href="/stats/" data-l10n="index-leaderboards">Leaderboards</a>
             </li>
-            <li class='nav-item my-profile m-lg-auto m-1'>
-              <a id="my-profile" class="nav-link-bright" href="/stats" data-l10n='index-my-stats'>My Stats</a>
-            </li>
-          </ul>
-          <ul class="navbar-nav ml-auto mr-1">
-            <li id='language-select' class="nav-item dropdown">
+            <li class="nav-item my-profile">
+              <a id="my-profile" class="nav-link nav-link-bright" href="/stats/" data-l10n="index-my-stats">My Stats</a>
             </li>
           </ul>
-          <form id="search-players" class="form-inline my-2 my-lg-0">
-            <input class="form-control mr-sm-2" type="search" placeholder="Search Players" aria-label="Search" data-l10n='index-search-players'>
-            <button class="btn btn-outline-success my-2 my-sm-0" type="submit" data-l10n='index-go'>Go</button>
-          </form>
+          <div class="stats-nav-tools ml-md-auto">
+            <div id="language-select" class="stats-language"></div>
+            <form id="search-players" class="stats-search-form" role="search">
+              <input class="form-control stats-search-input" type="search" name="player" placeholder="Search Players" aria-label="Search players" data-l10n="index-search-players">
+              <button class="btn btn-outline-success stats-search-go" type="submit" data-l10n="index-go">Go</button>
+            </form>
+            <a class="btn btn-outline-success stats-play-btn" href="/" data-l10n="index-play-survevio">Play Survev Fireteam</a>
+          </div>
         </div>
       </div>
     </nav>
@@ -120,27 +119,25 @@
       </div>
     </div>
 
-   <div id='adsPlayerBottom' style='display: none' class='col-12'>
-    <div class='ad-block-bot-med-rect'>
-          <!-- Tag ID: survevio_300x250_playerprofile -->
-        <div align="center" id="survevio_300x250_playerprofile_bottom">
+      <div id="adsPlayerBottom" style="display: none" class="col-12">
+        <div class="ad-block-bot-med-rect">
+          <div align="center" id="survevio_300x250_playerprofile_bottom"></div>
         </div>
-    </div>
-  </div>
+      </div>
     </div>
 
-  <div id='footer' class='footer'>
-    <div class='container'>
-      <div class='row'>
-        <div id='footer-copyright' class='col-lg-8 col-12'>
-          <div>
-            <span data-l10n='index-copyright-short'>© 2026 Survev · Survev Fireteam</span>
-            <button type='button' class='footer-copyright-more' id='btn-stats-copyright-more' aria-expanded='false' aria-controls='stats-copyright-notice' data-l10n='index-copyright-more'>Legal</button>
+    <footer id="footer" class="footer stats-footer">
+      <div class="container">
+        <div class="row stats-footer-row">
+          <div id="footer-copyright" class="col-lg-8 col-12">
+            <div>
+              <span data-l10n="index-copyright-short">© 2026 Survev · Survev Fireteam</span>
+              <button type="button" class="footer-copyright-more" id="btn-stats-copyright-more" aria-expanded="false" aria-controls="stats-copyright-notice" data-l10n="index-copyright-more">Legal</button>
+            </div>
+            <div id="stats-copyright-notice" class="footer-copyright-legal" hidden data-l10n="index-copyright-banabyte">Banabyte LLC holds the rights to Survev Fireteam under limited rights approved by the original license. Banabyte LLC holds all rights to branding of their own brands and projects, excluding the rights to the Survev project. Survev still holds rights to the original codebase, brands, and logos.</div>
           </div>
-          <div id='stats-copyright-notice' class='footer-copyright-legal' hidden data-l10n='index-copyright-banabyte'>Banabyte LLC holds the rights to Survev Fireteam under limited rights approved by the original license. Banabyte LLC holds all rights to branding of their own brands and projects, excluding the rights to the Survev project. Survev still holds rights to the original codebase, brands, and logos.</div>
-        </div>
-          <div class='col-lg-4 col-12'>
-            <div id='footer-social-links'>
+          <div class="col-lg-4 col-12">
+            <div id="footer-social-links">
               <a href="https://discord.gg/vsUKsPFXQa" target="_blank" rel="noopener" class="btn-social btn-darken btn-discord" aria-label="Discord"></a>
               <a href="https://github.com/ZEROPOINTBRUH/Survev-Fireteam" target="_blank" rel="noopener" class="footer-text-link" data-l10n="index-github">GitHub</a>
               <a href="https://ko-fi.com/zeropointbruh" target="_blank" rel="noopener" class="btn-social btn-darken btn-kofi" aria-label="Ko-fi"></a>
@@ -149,7 +146,7 @@
           </div>
         </div>
       </div>
-    </div>
+    </footer>
   </div>
 
 <script type="module" src="/src/stats/js/app.ts"></script>

@@ -86,11 +86,7 @@ export function rateLimitMiddleware(limit: number, interval: number) {
     const rateLimit = new HTTPRateLimit(limit, interval);
 
     return async function(c: Context, next: Next) {
-        const ip = getHonoIp(c, Config.apiServer.proxyIPHeader);
-
-        if (!ip) {
-            return c.json({ error: "invalid_ip" }, 500);
-        }
+        const ip = getHonoIp(c, Config.apiServer.proxyIPHeader) || "127.0.0.1";
 
         if (rateLimit.isRateLimited(ip)) {
             return c.json({ error: "rate_limited" }, 429);

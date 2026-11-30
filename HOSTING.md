@@ -51,7 +51,7 @@ With nginx configured correctly you do **not** expose 8000, 8001, or 9000+.
 
 Only forward **3000**. Internal Vite stays on 127.0.0.1:3100.
 
-Optional: set `SURVEV_ADVERTISE_HOST` or `game.url` so advertised addresses match what players use. In Vite DEV the client still forces session/match joins through the page origin so a live `game.url` cannot hijack local play.
+Optional: set `advertiseHost` or `game.url` in `survev-config.hjson` so advertised addresses match what players use. Open `/admin` on the API (or through the site proxy) to watch linked game servers, live matches, spectate a player, and ban accounts. Dev login is `admin` / `fireteam` until you set `secrets.ADMIN_PASSWORD`. In Vite DEV the client still forces session/match joins through the page origin so a live `game.url` cannot hijack local play.
 
 ## Bun
 
