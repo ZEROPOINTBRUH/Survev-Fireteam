@@ -40,14 +40,14 @@
     "hjson": "^3.2.2",
     "tsx": "^4.23.15"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.25.1",
   "pnpm": {
     "overrides": {
       "undici": ">=6.29.1",
       "qs": ">=6.16.1",
       "shell-quote": ">=1.11.0",
-      "brace-expansion@>=2.0.0 <2.1.7": "2.1.7",
-      "esbuild@<=0.24.2": "0.25.12",
+      "brace-expansion@>=2.0.0 <2.1.7": "5.1.2",
+      "esbuild@<=0.24.2": "0.28.2",
       "@vitest/mocker": ">=4.1.12"
     }
   },
