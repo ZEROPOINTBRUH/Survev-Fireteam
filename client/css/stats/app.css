@@ -18,9 +18,10 @@ html, body {
     width: 100%;
 }
 body.specops-stats {
-    background: radial-gradient(ellipse 90% 55% at 50% -15%, rgba(200, 240, 122, 0.09), transparent 55%),
-    radial-gradient(ellipse 50% 40% at 100% 20%, rgba(226, 180, 90, 0.05), transparent 50%),
-    linear-gradient(180deg, #0b110c 0%, #070a08 45%, #050705 100%);
+    background:
+        radial-gradient(ellipse 90% 55% at 50% -15%, rgba(200, 240, 122, 0.09), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 100% 20%, rgba(226, 180, 90, 0.05), transparent 50%),
+        linear-gradient(180deg, #0b110c 0%, #070a08 45%, #050705 100%);
     color: var(--lb-ink);
 }
 .stats-navbar {
@@ -128,8 +129,7 @@ body.specops-stats {
     text-transform: uppercase;
     white-space: nowrap;
 }
-.stats-language .nav-link,
-.stats-language .dropdown-toggle {
+.stats-language .nav-link, .stats-language .dropdown-toggle {
     color: var(--lb-muted) !important;
     font-size: 13px;
     font-weight: 600;
@@ -145,10 +145,9 @@ body.specops-stats {
     text-decoration: none !important;
     white-space: nowrap;
 }
-.stats-play-btn:hover,
-.stats-play-btn:focus {
+.stats-play-btn:hover, .stats-play-btn:focus {
     background: rgba(200, 240, 122, 0.16) !important;
-    color: #fff !important;
+    color: #ffffff !important;
 }
 .stats-footer {
     background: rgba(5, 9, 6, 0.97);
@@ -243,8 +242,7 @@ body.specops-stats #footer-copyright .footer-copyright-more {
 }
 .lb-select, .leaderboard-opt.lb-select {
     appearance: none;
-    background: linear-gradient(180deg, rgba(18, 26, 16, 0.95), rgba(10, 14, 10, 0.98))
-    padding-box;
+    background: linear-gradient(180deg, rgba(18, 26, 16, 0.95), rgba(10, 14, 10, 0.98)) padding-box;
     border: 1px solid var(--lb-line);
     border-radius: 4px;
     color: var(--lb-ink);
@@ -255,12 +253,14 @@ body.specops-stats #footer-copyright .footer-copyright-more {
     height: 44px;
     padding: 0 36px 0 14px;
     width: 100%;
-    background-image: linear-gradient(45deg, transparent 50%, var(--lb-accent) 50%),
-    linear-gradient(135deg, var(--lb-accent) 50%, transparent 50%),
-    linear-gradient(180deg, rgba(18, 26, 16, 0.95), rgba(10, 14, 10, 0.98));
-    background-position: calc(100% - 18px) calc(50% - 2px),
-    calc(100% - 12px) calc(50% - 2px),
-    0 0;
+    background-image:
+        linear-gradient(45deg, transparent 50%, var(--lb-accent) 50%),
+        linear-gradient(135deg, var(--lb-accent) 50%, transparent 50%),
+        linear-gradient(180deg, rgba(18, 26, 16, 0.95), rgba(10, 14, 10, 0.98));
+    background-position:
+        calc(100% - 18px) calc(50% - 2px),
+        calc(100% - 12px) calc(50% - 2px),
+        0 0;
     background-size: 6px 6px, 6px 6px, 100% 100%;
     background-repeat: no-repeat;
 }
@@ -335,7 +335,7 @@ span.highlight {
     width: 12px;
 }
 ::-webkit-scrollbar-thumb {
-    background-color: #555;
+    background-color: #555555;
     border-radius: 10px;
     box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
 }
@@ -611,7 +611,16 @@ background-size: 30px;
 .leaderboard-headers {
     background-color: #465c33;
 }
-.leaderboard-values > tr.main:nth-child(20n + 11), .leaderboard-values > tr.main:nth-child(20n + 12), .leaderboard-values > tr.main:nth-child(20n + 13), .leaderboard-values > tr.main:nth-child(20n + 14), .leaderboard-values > tr.main:nth-child(20n + 15), .leaderboard-values > tr.main:nth-child(20n + 16), .leaderboard-values > tr.main:nth-child(20n + 17), .leaderboard-values > tr.main:nth-child(20n + 18), .leaderboard-values > tr.main:nth-child(20n + 19), .leaderboard-values > tr.main:nth-child(20n + 20) {
+.leaderboard-values > tr.main:nth-child(20n + 11),
+.leaderboard-values > tr.main:nth-child(20n + 12),
+.leaderboard-values > tr.main:nth-child(20n + 13),
+.leaderboard-values > tr.main:nth-child(20n + 14),
+.leaderboard-values > tr.main:nth-child(20n + 15),
+.leaderboard-values > tr.main:nth-child(20n + 16),
+.leaderboard-values > tr.main:nth-child(20n + 17),
+.leaderboard-values > tr.main:nth-child(20n + 18),
+.leaderboard-values > tr.main:nth-child(20n + 19),
+.leaderboard-values > tr.main:nth-child(20n + 20) {
     background-color: rgba(0, 0, 0, 0.2);
 }
 .card-player {
@@ -1286,8 +1295,8 @@ td.data-player-status {
     text-transform: uppercase;
 }
 #footer-copyright .footer-copyright-more:hover, #footer-copyright .footer-copyright-more:focus {
-    border-bottom-color: #fff;
-    color: #fff;
+    border-bottom-color: #ffffff;
+    color: #ffffff;
     outline: none;
 }
 #footer-copyright .footer-copyright-legal {
@@ -1515,34 +1524,43 @@ td.data-player-status {
 .lb-table-shell {
     background: var(--lb-panel);
     border: 1px solid var(--lb-line);
-    border-radius: 10px;
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
-    overflow: hidden;
+    border-radius: 12px;
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.42);
+    overflow-x: auto;
+    overflow-y: hidden;
+    position: relative;
+}
+.lb-table-shell::before {
+    background: linear-gradient(90deg, transparent 2%, #a8ff8e 22%, #7eb842 50%, #a8ff8e 78%, transparent 98%);
+    content: "";
+    display: block;
+    height: 3px;
+    opacity: 0.9;
+    width: 100%;
 }
 .lb-table-shell.lb-tower {
     background: linear-gradient(
-      180deg,
-      rgba(28, 38, 22, 0.98) 0%,
-      rgba(12, 18, 12, 0.96) 28%,
-      rgba(6, 9, 7, 0.98) 62%,
-      rgba(2, 3, 2, 1) 100%
+        180deg,
+        rgba(26, 38, 20, 0.98) 0%,
+        rgba(12, 18, 12, 0.96) 28%,
+        rgba(6, 9, 7, 0.98) 62%,
+        rgba(3, 5, 3, 1) 100%
     );
-    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(200, 240, 122, 0.08);
+    box-shadow: 0 22px 58px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(200, 240, 122, 0.1);
 }
 #leaderboard-table tbody tr.main {
     background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
-    rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
-  ) !important;
+        90deg,
+        rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
+        rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
+    ) !important;
 }
 #leaderboard-table tbody tr.main:hover {
     background: linear-gradient(
-    90deg,
-    rgba(200, 240, 122, calc(0.07 - var(--tower-t, 0) * 0.04)),
-    rgba(0, 0, 0, calc(0.08 + var(--tower-t, 0) * 0.4))
-  ) !important;
+        90deg,
+        rgba(200, 240, 122, calc(0.07 - var(--tower-t, 0) * 0.04)),
+        rgba(0, 0, 0, calc(0.08 + var(--tower-t, 0) * 0.4))
+    ) !important;
 }
 #leaderboard-table, .lb-table {
     background: transparent !important;
@@ -1594,7 +1612,10 @@ td.data-player-status {
     font-weight: 700 !important;
     color: var(--lb-accent) !important;
 }
-#leaderboard-table td.data-time, #leaderboard-table td.data-region, #leaderboard-table td.data-version, #leaderboard-table td.data-submitted {
+#leaderboard-table td.data-time,
+#leaderboard-table td.data-region,
+#leaderboard-table td.data-version,
+#leaderboard-table td.data-submitted {
     color: var(--lb-muted) !important;
 }
 #leaderboard-table .header-difficulty {
@@ -1706,13 +1727,13 @@ tr.is-expanded .lb-team-chevron {
     margin-right: 6px;
 }
 #leaderboard-table tr.is-team.is-expanded {
-    background: linear-gradient(
-    90deg,
-    rgba(200, 240, 122, 0.06),
-    rgba(0, 0, 0, calc(0.06 + var(--tower-t, 0) * 0.45))
-  ) !important;
+    background: linear-gradient(90deg, rgba(200, 240, 122, 0.06), rgba(0, 0, 0, calc(0.06 + var(--tower-t, 0) * 0.45)))
+        !important;
 }
-#leaderboard-table.leaderboard-waves .header-version, #leaderboard-table.leaderboard-waves .header-submitted, #leaderboard-table.leaderboard-waves .data-version, #leaderboard-table.leaderboard-waves .data-submitted {
+#leaderboard-table.leaderboard-waves .header-version,
+#leaderboard-table.leaderboard-waves .header-submitted,
+#leaderboard-table.leaderboard-waves .data-version,
+#leaderboard-table.leaderboard-waves .data-submitted {
     white-space: nowrap;
 }
 #leaderboard-table.leaderboard-waves .data-version {
@@ -1720,46 +1741,86 @@ tr.is-expanded .lb-team-chevron {
     font-weight: 600 !important;
     letter-spacing: 0.04em;
 }
-#leaderboard-table tr.is-gold .lb-rank, #leaderboard-table tr.single-player:nth-child(1) .lb-rank, #leaderboard-table tr.multiple-players:nth-child(1) .lb-rank {
-    color: #f0d278 !important;
+#leaderboard-table tr.is-gold .lb-rank,
+#leaderboard-table tr.single-player:nth-child(1) .lb-rank,
+#leaderboard-table tr.multiple-players:nth-child(1) .lb-rank {
+    background: rgba(245, 210, 105, 0.2);
+    border: 1px solid rgba(245, 210, 105, 0.48);
+    border-radius: 6px;
+    color: #ffe28a !important;
+    padding: 2px 8px;
 }
-#leaderboard-table tr.is-silver .lb-rank, #leaderboard-table tr.single-player:nth-child(2) .lb-rank, #leaderboard-table tr.multiple-players:nth-child(2) .lb-rank {
-    color: #c8d0d8 !important;
+#leaderboard-table tr.is-silver .lb-rank,
+#leaderboard-table tr.single-player:nth-child(2) .lb-rank,
+#leaderboard-table tr.multiple-players:nth-child(2) .lb-rank {
+    background: rgba(205, 218, 230, 0.16);
+    border: 1px solid rgba(205, 218, 230, 0.42);
+    border-radius: 6px;
+    color: #e6eff7 !important;
+    padding: 2px 8px;
 }
-#leaderboard-table tr.is-bronze .lb-rank, #leaderboard-table tr.single-player:nth-child(3) .lb-rank, #leaderboard-table tr.multiple-players:nth-child(3) .lb-rank {
-    color: #d4a574 !important;
+#leaderboard-table tr.is-bronze .lb-rank,
+#leaderboard-table tr.single-player:nth-child(3) .lb-rank,
+#leaderboard-table tr.multiple-players:nth-child(3) .lb-rank {
+    background: rgba(220, 156, 104, 0.18);
+    border: 1px solid rgba(220, 156, 104, 0.42);
+    border-radius: 6px;
+    color: #f4be90 !important;
+    padding: 2px 8px;
 }
-#leaderboard-table tr.is-gold, #leaderboard-table tr.single-player:nth-child(1), #leaderboard-table tr.multiple-players:nth-child(1) {
-    background: linear-gradient(90deg, rgba(240, 210, 120, 0.14), transparent 55%),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
-      rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
+#leaderboard-table tr.is-gold,
+#leaderboard-table tr.single-player:nth-child(1),
+#leaderboard-table tr.multiple-players:nth-child(1) {
+    box-shadow: inset 4px 0 0 #f2cd68;
+    background:
+        linear-gradient(90deg, rgba(240, 210, 120, 0.16), transparent 55%),
+        linear-gradient(
+        90deg,
+        rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
+        rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
     ) !important;
 }
-#leaderboard-table tr.is-silver, #leaderboard-table tr.single-player:nth-child(2), #leaderboard-table tr.multiple-players:nth-child(2) {
-    background: linear-gradient(90deg, rgba(200, 208, 216, 0.1), transparent 55%),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
-      rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
+#leaderboard-table tr.is-silver,
+#leaderboard-table tr.single-player:nth-child(2),
+#leaderboard-table tr.multiple-players:nth-child(2) {
+    box-shadow: inset 4px 0 0 #cfdbe6;
+    background:
+        linear-gradient(90deg, rgba(200, 208, 216, 0.12), transparent 55%),
+        linear-gradient(
+        90deg,
+        rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
+        rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
     ) !important;
 }
-#leaderboard-table tr.is-bronze, #leaderboard-table tr.single-player:nth-child(3), #leaderboard-table tr.multiple-players:nth-child(3) {
-    background: linear-gradient(90deg, rgba(212, 165, 116, 0.1), transparent 55%),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
-      rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
+#leaderboard-table tr.is-bronze,
+#leaderboard-table tr.single-player:nth-child(3),
+#leaderboard-table tr.multiple-players:nth-child(3) {
+    box-shadow: inset 4px 0 0 #da9a64;
+    background:
+        linear-gradient(90deg, rgba(212, 165, 116, 0.12), transparent 55%),
+        linear-gradient(
+        90deg,
+        rgba(0, 0, 0, calc(0.04 + var(--tower-t, 0) * 0.62)),
+        rgba(0, 0, 0, calc(0.02 + var(--tower-t, 0) * 0.48))
     ) !important;
 }
-#leaderboard-table tr.single-player:nth-child(-n + 3) > td, #leaderboard-table tr.multiple-players:nth-child(-n + 3) > td {
+#leaderboard-table tr.single-player:nth-child(-n + 3) > td,
+#leaderboard-table tr.multiple-players:nth-child(-n + 3) > td {
     font-size: 15px !important;
 }
 .leaderboard-headers {
     background-color: transparent !important;
 }
-.leaderboard-values > tr.main:nth-child(20n + 11), .leaderboard-values > tr.main:nth-child(20n + 12), .leaderboard-values > tr.main:nth-child(20n + 13), .leaderboard-values > tr.main:nth-child(20n + 14), .leaderboard-values > tr.main:nth-child(20n + 15), .leaderboard-values > tr.main:nth-child(20n + 16), .leaderboard-values > tr.main:nth-child(20n + 17), .leaderboard-values > tr.main:nth-child(20n + 18), .leaderboard-values > tr.main:nth-child(20n + 19), .leaderboard-values > tr.main:nth-child(20n + 20) {
+.leaderboard-values > tr.main:nth-child(20n + 11),
+.leaderboard-values > tr.main:nth-child(20n + 12),
+.leaderboard-values > tr.main:nth-child(20n + 13),
+.leaderboard-values > tr.main:nth-child(20n + 14),
+.leaderboard-values > tr.main:nth-child(20n + 15),
+.leaderboard-values > tr.main:nth-child(20n + 16),
+.leaderboard-values > tr.main:nth-child(20n + 17),
+.leaderboard-values > tr.main:nth-child(20n + 18),
+.leaderboard-values > tr.main:nth-child(20n + 19),
+.leaderboard-values > tr.main:nth-child(20n + 20) {
     background-color: transparent !important;
 }
 .leaderboard-values span.player-name {
@@ -1793,4 +1854,23 @@ tr.is-expanded .lb-team-chevron {
     #leaderboard-table td.data-rounds {
         font-size: 18px !important;
     }
+}
+
+/* Polish: no native picker-icon doubling, softer chrome */
+select::picker-icon {
+    display: none !important;
+}
+.lb-table-shell::before {
+    opacity: 0.5;
+    height: 2px;
+}
+.lb-table-shell,
+.lb-table-shell.lb-tower {
+    background: linear-gradient(180deg, rgba(20, 30, 16, 0.72), rgba(6, 9, 7, 0.68));
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+#leaderboard-table tr.is-gold,
+#leaderboard-table tr.is-silver,
+#leaderboard-table tr.is-bronze {
+    box-shadow: none;
 }

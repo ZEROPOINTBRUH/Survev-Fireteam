@@ -161,7 +161,7 @@ export class MenuGamepadNav {
                 modalRoot()!.find(".close").first().trigger("click");
             } else if ($("#team-menu").css("display") !== "none") {
                 $("#btn-team-leave").trigger("click");
-            } else if ($("#team-mobile-link").css("display") === "block") {
+            } else if ($("#team-mobile-link").css("display") !== "none") {
                 $("#btn-team-mobile-link-leave").trigger("click");
             }
         }

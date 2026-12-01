@@ -4,15 +4,16 @@
  *
  * WAN players only need port 3000 forwarded.
  */
+import { createProxyServer } from "http-proxy";
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Socket } from "node:net";
-import { createProxyServer } from "http-proxy";
 import { WebSocket, WebSocketServer } from "ws";
-import { getConfig } from "../config.ts";
+import { fetchPublicWanIp, formatBroadcastUrls, getConfig } from "../config.ts";
 
 const Config = getConfig(false, "");
 const publicPort = Config.vite.port;
+const bindHost = Config.vite.host || "0.0.0.0";
 const viteInternalPort = Config.vite.internalPort || 3100;
 const viteTarget = `http://127.0.0.1:${viteInternalPort}`;
 const apiHost = "127.0.0.1";
@@ -230,8 +231,21 @@ server.on("upgrade", (req: IncomingMessage, socket: Socket, head: Buffer) => {
     viteWsProxy.ws(req, socket, head);
 });
 
-server.listen(publicPort, "0.0.0.0", () => {
-    console.log(
-        `[wan-proxy] http://0.0.0.0:${publicPort} -> vite ${viteTarget} (+ WS relay for /team_v2, /ptc, /g/*)`,
-    );
+server.listen(publicPort, bindHost, () => {
+    void fetchPublicWanIp().then((publicWanIp) => {
+        console.log(
+            `Game entrypoint listening on ${bindHost}:${publicPort} (internal Vite upstream ${viteTarget}, WS relay /team_v2, /ptc, /g/*)`,
+        );
+        for (
+            const line of formatBroadcastUrls({
+                port: publicPort,
+                bindHost,
+                advertiseHost: Config.advertiseHost,
+                publicWanIp,
+                arrow: "  ➜  ",
+            })
+        ) {
+            console.log(line);
+        }
+    });
 });

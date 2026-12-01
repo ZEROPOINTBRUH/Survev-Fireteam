@@ -44,7 +44,7 @@ export interface GraphicsOverrides {
 
 const QualityDefaults: Record<
     GraphicsQuality,
-    Omit<GraphicsProfile, "quality" | "renderScale" | "foliageCulling" | "uncapFps" | "highResTex">
+    & Omit<GraphicsProfile, "quality" | "renderScale" | "foliageCulling" | "uncapFps" | "highResTex">
     & { highResTex: boolean }
 > = {
     low: {
@@ -260,5 +260,5 @@ export function explosionRippleMult(highResTex: boolean): number {
 /** Bump when announcement copy changes so snoozed users see the new note. */
 export const COMMUNITY_ANNOUNCEMENT_VERSION = 6;
 export const COMMUNITY_ANNOUNCEMENT_SNOOZE_MS = 14 * 24 * 60 * 60 * 1000;
-export const COMMUNITY_DISCORD_URL = "https://discord.gg/vsUKsPFXQa";
+export const COMMUNITY_DISCORD_URL = "https://discord.gg/PfNJs4NbQZ";
 export const COMMUNITY_CHANGELOG_URL = "changelogRec.html";

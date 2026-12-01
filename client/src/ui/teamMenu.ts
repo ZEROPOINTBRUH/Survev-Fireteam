@@ -1,11 +1,6 @@
 import $ from "jquery";
-import {
-    SpecOpsBotDebugMapName,
-} from "../../../shared/defs/maps/specOpsNpcDebug.ts";
-import {
-    SpecOpsMapPool,
-    specOpsMapDisplayName,
-} from "../../../shared/defs/maps/specOpsDefs.ts";
+import { specOpsMapDisplayName, SpecOpsMapPool } from "../../../shared/defs/maps/specOpsDefs.ts";
+import { SpecOpsBotDebugMapName } from "../../../shared/defs/maps/specOpsNpcDebug.ts";
 import { parseSpecOpsDifficulty } from "../../../shared/defs/maps/specOpsShop.ts";
 import { GameConfig, TeamMode } from "../../../shared/gameConfig.ts";
 import * as net from "../../../shared/net/net.ts";
@@ -20,17 +15,17 @@ import type {
 } from "../../../shared/types/team.ts";
 import { clientRoomPayload, normalizeTeamRoomKey } from "../../../shared/types/team.ts";
 import { api } from "../api.ts";
-import { errorLogManager } from "../errorLogs.ts";
 import type { AudioManager } from "../audioManager.ts";
 import type { ConfigManager } from "../config.ts";
+import { device } from "../device.ts";
+import { errorLogManager } from "../errorLogs.ts";
+import { helpers } from "../helpers.ts";
 import {
+    clearTeamLobbySession,
     getActiveMatchSession,
     getRejoinSession,
     saveTeamLobbySession,
-    clearTeamLobbySession,
 } from "../matchRejoin.ts";
-import { device } from "../device.ts";
-import { helpers } from "../helpers.ts";
 import type { PingTest } from "../pingTest.ts";
 import { SDK } from "../sdk/sdk.ts";
 import { resolveServerId, type SiteInfo } from "../siteInfo.ts";
@@ -788,10 +783,11 @@ export class TeamMenu {
     /** Prefer live site_info modes; fall back to Solo/Duo/Squad button index. */
     private resolveRoomTeamMode(): number {
         const mode = this.siteInfo.info.modes?.[this.roomData.gameModeIdx];
-        if (mode?.teamMode === TeamMode.Solo
+        if (
+            mode?.teamMode === TeamMode.Solo
             || mode?.teamMode === TeamMode.Duo
-            || mode?.teamMode === TeamMode.Squad)
-        {
+            || mode?.teamMode === TeamMode.Squad
+        ) {
             return mode.teamMode;
         }
         if (this.roomData.gameModeIdx === 1) return TeamMode.Duo;
@@ -1103,18 +1099,20 @@ export class TeamMenu {
                 this.playBtn.text(this.playBtn.attr("data-label") ?? "");
             }
 
+            const isSpecOpsTheme = $("#start-menu-wrapper").hasClass("specops-start");
             const gameModeStyles = this.siteInfo.getGameModeStyles();
             for (let i = 0; i < gameModeStyles.length; i++) {
                 this.playBtn.removeClass(gameModeStyles[i].buttonCss);
             }
             const style = gameModeStyles[this.roomData.gameModeIdx];
-            if (style) {
+            if (!isSpecOpsTheme && style) {
                 this.playBtn.addClass("btn-custom-mode-no-indent");
                 this.playBtn.addClass(style.buttonCss);
                 this.playBtn.css({
                     "background-image": `url(${style.icon})`,
                 });
             } else {
+                this.playBtn.removeClass("btn-custom-mode-no-indent");
                 this.playBtn.css({
                     "background-image": "",
                 });
@@ -1169,6 +1167,7 @@ export class TeamMenu {
             }
 
             // Player properties
+            $("#team-roster-count").text(`${this.players.length} / ${this.roomData.maxPlayers}`);
             const teamMembers = $("#team-menu-member-list");
             teamMembers.empty();
             for (let t = 0; t < this.roomData.maxPlayers; t++) {
@@ -1190,15 +1189,25 @@ export class TeamMenu {
                     };
                 }
 
+                const isOccupied = !!(playerStatus.name || playerStatus.inGame);
+                const stateClasses = [
+                    "team-menu-member",
+                    isOccupied ? "is-occupied" : "is-empty",
+                    playerStatus.isLeader ? "is-leader" : "",
+                    playerStatus.self ? "is-self" : "",
+                    playerStatus.inGame ? "is-in-game" : "",
+                ].filter(Boolean).join(" ");
+
                 const member = $("<div/>", {
-                    class: "team-menu-member",
+                    class: stateClasses,
                 });
 
-                // Left-side icon (spacer keeps name column aligned)
+                // Left-side icon (or slot number on empty berths)
                 if (playerStatus.isLeader) {
                     member.append(
                         $("<div/>", {
                             class: "icon icon-leader",
+                            title: "Squad Leader",
                             "data-playerid": playerStatus.playerId,
                         }),
                     );
@@ -1206,14 +1215,24 @@ export class TeamMenu {
                     member.append(
                         $("<div/>", {
                             class: "icon icon-kick",
+                            title: "Kick player",
                             "data-playerid": playerStatus.playerId,
                         }),
                     );
+                } else if (!isOccupied) {
+                    member.append(
+                        $("<span/>", {
+                            class: "team-slot-index",
+                            text: String(t + 1),
+                        }),
+                    );
                 } else {
-                    const spacerClass = !playerStatus.name && !playerStatus.inGame
-                        ? "team-member-slot-spacer team-member-slot-spacer--empty"
-                        : "team-member-slot-spacer";
-                    member.append($("<div/>", { class: spacerClass }));
+                    member.append(
+                        $("<span/>", {
+                            class: "team-slot-index team-slot-index--active",
+                            text: String(t + 1),
+                        }),
+                    );
                 }
                 let nameInput: JQuery<HTMLInputElement> | null = null;
                 let submitButton: JQuery<HTMLDivElement> | null = null;
@@ -1249,6 +1268,7 @@ export class TeamMenu {
                     member.append(nameInput);
                     submitButton = $("<div/>", {
                         class: "icon icon-submit-name-change",
+                        title: "Save callsign",
                     });
                     submitButton.on("click", submit);
                     submitButton.on("mousedown", (e) => {
@@ -1272,6 +1292,7 @@ export class TeamMenu {
                         || this.localization.translate("index-team-open-slot");
                     const nameDiv = $("<div/>", {
                         class: `name menu-option ${nameClass}`,
+                        title: playerStatus.self ? "Click to edit callsign" : undefined,
                         html: helpers.htmlEscape(displayName),
                     });
                     if (playerStatus.self) {
@@ -1284,10 +1305,20 @@ export class TeamMenu {
                 }
                 if (submitButton) {
                     member.append(submitButton);
-                } else if (playerStatus.name || playerStatus.inGame) {
+                } else if (isOccupied) {
                     member.append(
                         $("<div/>", {
-                            class: `icon ${playerStatus.inGame ? "icon-in-game" : ""}`,
+                            class: `icon ${
+                                playerStatus.inGame ? "icon-in-game" : (playerStatus.self ? "icon-edit-self" : "")
+                            }`,
+                            title: playerStatus.inGame
+                                ? "In match"
+                                : (playerStatus.self ? "Edit callsign" : undefined),
+                        }).on("click", () => {
+                            if (playerStatus.self && !playerStatus.inGame) {
+                                this.editingName = true;
+                                this.refreshUi();
+                            }
                         }),
                     );
                 } else {

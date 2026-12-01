@@ -1,3 +1,8 @@
+import {
+    isPlaceholderPlayerHost,
+    regionAddressHostname,
+    shouldAdvertiseViaPageOrigin,
+} from "../../shared/utils/playerHost.ts";
 import { proxy } from "./proxy.ts";
 
 export const api = {
@@ -69,8 +74,12 @@ export const api = {
                 .replace(/^https?:\/\//i, "")
                 .replace(/\/+$/, "")
                 .replace(/\/ptc$/i, "");
-            if (host) {
-                // Use page protocol when region is same-site https fronted; else honor region flag.
+            const hostname = regionAddressHostname(host);
+            if (
+                host
+                && !isPlaceholderPlayerHost(hostname)
+                && !shouldAdvertiseViaPageOrigin(host, window.location.hostname)
+            ) {
                 const pageIsHttps = window.location.protocol === "https:";
                 const proto = https || pageIsHttps ? "wss:" : "ws:";
                 push(`${proto}//${host}/ptc`);
@@ -96,6 +105,12 @@ export const api = {
             const u = new URL(findUrl);
             const pageHost = window.location.hostname;
             const loopback = (h: string) => h === "127.0.0.1" || h === "localhost" || h === "::1";
+            if (
+                isPlaceholderPlayerHost(u.hostname)
+                || shouldAdvertiseViaPageOrigin(u.host, pageHost)
+            ) {
+                return `${window.location.origin}/session/find_game`;
+            }
             if (loopback(u.hostname) && !loopback(pageHost)) {
                 return `${window.location.origin}/session/find_game`;
             }

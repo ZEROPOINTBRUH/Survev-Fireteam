@@ -67,7 +67,9 @@ function connect(url: string): Promise<WebSocket> {
     if (!hostOk || !protoOk) {
         return Promise.reject(new Error(`refusing non-local websocket: ${parsed.hostname}`));
     }
-    const safeUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}`;
+    const safeUrl = `${parsed.protocol}//${parsed.hostname}${
+        parsed.port ? `:${parsed.port}` : ""
+    }${parsed.pathname}${parsed.search}`;
     return new Promise((resolve, reject) => {
         const ws = new WebSocket(safeUrl);
         ws.binaryType = "arraybuffer";
@@ -453,7 +455,9 @@ for (const scenario of scenarios) {
     console.log(`\n--- ${scenario.name} (players=${scenario.players}, squadSize=${scenario.squadSize}) ---`);
     const result = await runScenario(scenario);
     results.push(result);
-    console.log(result.skipped ? `SKIP ${result.detail}` : result.ok ? `PASS ${result.detail}` : `FAIL ${result.detail}`);
+    console.log(
+        result.skipped ? `SKIP ${result.detail}` : result.ok ? `PASS ${result.detail}` : `FAIL ${result.detail}`,
+    );
     await sleep(500);
 }
 

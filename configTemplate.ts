@@ -1,9 +1,4 @@
-import type {
-    CompactGameModes,
-    InstanceRole,
-    PartialConfig,
-    ServerMode,
-} from "./configType.ts";
+import type { CompactGameModes, InstanceRole, PartialConfig, ServerMode } from "./configType.ts";
 import { TeamMode } from "./shared/gameConfig.ts";
 
 function q(value: string): string {
@@ -147,7 +142,7 @@ function resolveGameIdentity(values: TemplateValues, live: boolean) {
             || entry?.url
             || (entry?.publicAddress
                 ? `${entry.https ? "https" : "http"}://${entry.publicAddress}`
-                : (live ? "https://survev.example.com" : "")),
+                : ""),
         address: values.game?.address
             || entry?.address
             || "127.0.0.1:8001",
@@ -212,8 +207,7 @@ export function buildCommentedConfigHjson(
         ?? values.gameServer?.proxyIPHeader
         ?? (forProduction ? "X-Real-IP" : "");
 
-    const oauth = values.oauthRedirectURI
-        ?? (forProduction ? "https://survev.example.com" : "");
+    const oauth = values.oauthRedirectURI ?? "";
 
     const db = values.database;
     const identity = resolveGameIdentity(values, live);
@@ -237,14 +231,12 @@ export function buildCommentedConfigHjson(
 
     const urlLine = identity.url
         ? `  url: ${q(identity.url)}                   // players (nginx)\n`
-        : `  url: "http://127.0.0.1:${gamePort}"         // players\n`;
+        : `  url: "http://127.0.0.1:${values.client?.port ?? values.vite?.port ?? 3000}"         // players (site port, not :${gamePort})\n`;
 
     return `serverMode: ${q(serverMode)}                 // "dev" | "live"
 bind: ${q(bind)}                   // listen host; game nodes often "0.0.0.0"
 advertiseHost: ${q(advertise)}
-${proxyHeader ? `proxyIPHeader: ${q(proxyHeader)}\n` : ""}${
-        extra.length ? `${extra.join("\n")}\n` : ""
-    }
+${proxyHeader ? `proxyIPHeader: ${q(proxyHeader)}\n` : ""}${extra.length ? `${extra.join("\n")}\n` : ""}
 api: {
   enabled: ${bool(apiOn, true)}                     // master matchmaking
   port: ${apiPort}

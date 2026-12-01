@@ -1,7 +1,7 @@
+import { defineConfig } from "drizzle-kit";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "drizzle-kit";
 import { getConfig } from "../../../config.ts";
 
 function repoRoot(): string {

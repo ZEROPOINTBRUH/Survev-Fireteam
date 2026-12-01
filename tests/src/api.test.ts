@@ -23,6 +23,7 @@ describe("api URL resolution", () => {
                     protocol: "https:",
                     hostname: "play.example.com",
                     host: "play.example.com",
+                    origin: "https://play.example.com",
                     port: "",
                 },
             } as Window & typeof globalThis;
@@ -31,6 +32,7 @@ describe("api URL resolution", () => {
                 protocol: "https:",
                 hostname: "play.example.com",
                 host: "play.example.com",
+                origin: "https://play.example.com",
                 port: "",
             });
         }
@@ -44,8 +46,7 @@ describe("api URL resolution", () => {
             (globalThis as unknown as { PROXY_DEFS: unknown }).PROXY_DEFS = saved.PROXY_DEFS;
         }
         if (saved.window !== undefined) {
-            (globalThis as unknown as { window: typeof globalThis.window }).window =
-                saved.window;
+            (globalThis as unknown as { window: typeof globalThis.window }).window = saved.window;
         }
     });
 
@@ -61,9 +62,49 @@ describe("api URL resolution", () => {
 
     test("production ping WS prefers region public host", async () => {
         const { api } = await import("../../client/src/api.ts");
-        expect(api.resolvePingWsUrls(true, "eu.example.com")).toEqual([
-            "wss://eu.example.com/ptc",
+        expect(api.resolvePingWsUrls(true, "203.0.113.50:49003")).toEqual([
+            "wss://203.0.113.50:49003/ptc",
             "wss://play.example.com/ptc",
+        ]);
+    });
+
+    test("production ignores template region host for ping", async () => {
+        const { api } = await import("../../client/src/api.ts");
+        expect(api.resolvePingWsUrls(true, "survev.example.com")).toEqual([
+            "wss://play.example.com/ptc",
+        ]);
+    });
+
+    test("production session find rewrites template host", async () => {
+        const { api } = await import("../../client/src/api.ts");
+        expect(api.resolveSessionFindUrl("https://survev.example.com/session/find_game"))
+            .toBe("https://play.example.com/session/find_game");
+    });
+
+    test("production session find rewrites docker bridge host", async () => {
+        Object.assign(globalThis.window.location, {
+            protocol: "http:",
+            hostname: "203.0.113.10",
+            host: "203.0.113.10:49003",
+            origin: "http://203.0.113.10:49003",
+            port: "49003",
+        });
+        const { api } = await import("../../client/src/api.ts");
+        expect(api.resolveSessionFindUrl("http://172.18.0.3:49003/session/find_game"))
+            .toBe("http://203.0.113.10:49003/session/find_game");
+    });
+
+    test("production ping ignores docker bridge region", async () => {
+        Object.assign(globalThis.window.location, {
+            protocol: "http:",
+            hostname: "203.0.113.10",
+            host: "203.0.113.10:49003",
+            origin: "http://203.0.113.10:49003",
+            port: "49003",
+        });
+        const { api } = await import("../../client/src/api.ts");
+        expect(api.resolvePingWsUrls(false, "172.18.0.3:49003")).toEqual([
+            "ws://203.0.113.10:49003/ptc",
         ]);
     });
 

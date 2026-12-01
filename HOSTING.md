@@ -10,7 +10,7 @@ Workflow:
 
 Copy `survev-config.production.example.hjson` if you are starting from scratch.
 
-Discord: https://discord.gg/vsUKsPFXQa
+Discord: https://discord.gg/PfNJs4NbQZ
 
 ## One port for players
 
@@ -360,6 +360,8 @@ On each host: `bun run build` once, then `bun run start`.
 For most friend groups, one VPS with everything enabled is simpler.
 
 ## Pelican / Wings node
+
+One **allocated port** is enough if it forwards to **`client.port`** on the egg (see `scripts/prod-web.ts`). Set `game.url` to what players type in the browser, not `:8001`. Use `bind: "0.0.0.0"` when the panel hits the container by IP. Set `proxyIPHeader: "X-Real-IP"` and pass that header from the panel so bans and rate limits see real client IPs.
 
 Install Bun and nginx on the host. Keep API/game on localhost; expose only 80/443.
 

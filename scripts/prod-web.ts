@@ -5,11 +5,11 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import http from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { extname, join, normalize } from "node:path";
 import type { Socket } from "node:net";
+import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
-import { getConfig } from "../config.ts";
+import { fetchPublicWanIp, formatBroadcastUrls, getConfig } from "../config.ts";
 
 const root = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const distRoot = join(root, "client/dist");
@@ -326,9 +326,10 @@ function handleHttp(req: IncomingMessage, res: ServerResponse) {
         proxyGameSession(req, res);
         return;
     }
-    if (url.pathname === "/api" || url.pathname.startsWith("/api/")
-        || url.pathname === "/private" || url.pathname.startsWith("/private/"))
-    {
+    if (
+        url.pathname === "/api" || url.pathname.startsWith("/api/")
+        || url.pathname === "/private" || url.pathname.startsWith("/private/")
+    ) {
         proxyApi(req, res);
         return;
     }
@@ -351,6 +352,22 @@ server.on("upgrade", (req: IncomingMessage, socket: Socket, head: Buffer) => {
     });
 });
 
-server.listen(publicPort, "0.0.0.0", () => {
-    console.log(`[web] http://0.0.0.0:${publicPort} (client/dist + /api + WS /team_v2 /ptc /g/*)`);
+const bindHost = Config.vite.host || "0.0.0.0";
+server.listen(publicPort, bindHost, () => {
+    void fetchPublicWanIp().then((publicWanIp) => {
+        console.log(
+            `[web] Production server listening on ${bindHost}:${publicPort} (client/dist + /api + WS /team_v2 /ptc /g/*)`,
+        );
+        for (
+            const line of formatBroadcastUrls({
+                port: publicPort,
+                bindHost,
+                advertiseHost: Config.advertiseHost,
+                publicWanIp,
+                arrow: "  ➜  ",
+            })
+        ) {
+            console.log(line);
+        }
+    });
 });

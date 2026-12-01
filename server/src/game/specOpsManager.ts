@@ -1,17 +1,19 @@
 import type { GunDef } from "../../../shared/defs/gameObjects/gunDefs.ts";
+import type { ObstacleDef } from "../../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
 import { SpecOpsEnemyClasses } from "../../../shared/defs/maps/specOpsNpcDebug.ts";
 import {
+    isSpecOpsArmorSatchel,
     parseSpecOpsDifficulty,
     shopApproachBlocked,
     specOpsAllyDamageMult,
     specOpsAllyHealth,
     SpecOpsAllyRoles,
-    SpecOpsArmorSatchelGear,
     SpecOpsArmorSatchelCosts,
-    isSpecOpsArmorSatchel,
+    SpecOpsArmorSatchelGear,
     SpecOpsBuybackArmor,
     specOpsBuybackCost,
     specOpsBuybackSlot,
+    specOpsCanBuySelfRevive,
     SpecOpsCashCap,
     type SpecOpsDifficulty,
     specOpsDifficultyMods,
@@ -21,39 +23,38 @@ import {
     specOpsEnemyHealth,
     specOpsEventBossForWave,
     SpecOpsEventBossRotation,
-    SpecOpsEventMiniBossRotation,
     specOpsEventMiniBossForWave,
+    SpecOpsEventMiniBossRotation,
     SpecOpsFinalWave,
     SpecOpsHelperGroupSize,
     SpecOpsHelperInterval,
     SpecOpsHelpersPerWave,
     SpecOpsHelperStartWave,
+    SpecOpsIroncladCrawlSeconds,
+    SpecOpsIroncladMirvCount,
+    SpecOpsIroncladPerPlayer,
+    SpecOpsIroncladWave,
     SpecOpsJoinLockFlag,
     SpecOpsJoinLockWave,
     SpecOpsKillBounty,
     SpecOpsMaxArmor,
     SpecOpsMaxPerks,
     SpecOpsMaxSupportUnits,
-    SpecOpsSentryClip,
     SpecOpsReviveHealth,
-    SpecOpsSelfReviveSku,
-    specOpsCanBuySelfRevive,
+    specOpsScalePrice,
     specOpsSelfReviveAllowed,
     specOpsSelfReviveCost,
+    SpecOpsSelfReviveSku,
+    SpecOpsSentryClip,
     SpecOpsSentryLifetime,
     SpecOpsShopBySku,
-    specOpsShopItemCost,
     specOpsShopItemAvailable,
+    specOpsShopItemCost,
     SpecOpsShopRange,
-    SpecOpsIroncladMirvCount,
-    SpecOpsIroncladPerPlayer,
-    SpecOpsIroncladCrawlSeconds,
-    SpecOpsIroncladWave,
-    specOpsScalePrice,
     specOpsStartingArmor,
     specOpsStartingCash,
-    specOpsStartingWave,
     SpecOpsStartingHealth,
+    specOpsStartingWave,
     type SpecOpsStation,
     specOpsStationFromType,
     SpecOpsStationMarkerTypes,
@@ -63,10 +64,9 @@ import {
     specOpsWaveBonus,
 } from "../../../shared/defs/maps/specOpsShop.ts";
 import { GameObjectDefs, MapObjectDefs } from "../../../shared/defs/register.ts";
-import type { ObstacleDef } from "../../../shared/defs/mapObjects/obstacles/obstacleDefs.ts";
-import { GameConfig, TeamMode, type InventoryItem } from "../../../shared/gameConfig.ts";
+import { GameConfig, type InventoryItem, TeamMode } from "../../../shared/gameConfig.ts";
 import { ObjectType } from "../../../shared/net/objectSerializeFns.ts";
-import { coldet, type AABB } from "../../../shared/utils/coldet.ts";
+import { type AABB, coldet } from "../../../shared/utils/coldet.ts";
 import { collider } from "../../../shared/utils/collider.ts";
 import { collisionHelpers } from "../../../shared/utils/collisionHelpers.ts";
 import { mapHelpers } from "../../../shared/utils/mapHelpers.ts";
@@ -80,8 +80,8 @@ import type { Building } from "./objects/building.ts";
 import type { Obstacle } from "./objects/obstacle.ts";
 import type { Player } from "./objects/player.ts";
 import type { Structure } from "./objects/structure.ts";
-import { inferGroundLayer, MapNavGraph, navGroundLayer, stairAtPos } from "./specOpsNav.ts";
 import { SpecOpsContractRunner } from "./specOpsContracts.ts";
+import { inferGroundLayer, MapNavGraph, navGroundLayer, stairAtPos } from "./specOpsNav.ts";
 
 export type SpecOpsKind = "enemy" | "ally" | "sentry";
 

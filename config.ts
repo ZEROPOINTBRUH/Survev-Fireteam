@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildCommentedConfigHjson } from "./configTemplate.ts";
 import type {
     CompactGameModes,
     ConfigType,
@@ -12,9 +13,13 @@ import type {
     PartialConfig,
     ServerMode,
 } from "./configType.ts";
-import { buildCommentedConfigHjson } from "./configTemplate.ts";
 import { parseSpecOpsDifficulty } from "./shared/defs/maps/specOpsShop.ts";
 import { HudTeammateSlots, TeamMode } from "./shared/gameConfig.ts";
+import {
+    isDockerBridgeIpv4,
+    isPlaceholderPlayerHost,
+    regionAddressHostname,
+} from "./shared/utils/playerHost.ts";
 import { util } from "./shared/utils/util.ts";
 
 export const configFileName = "survev-config.hjson";
@@ -196,10 +201,9 @@ function assertDatabaseEngine(config: ConfigType): void {
     const engine = config.database.engine;
     if (!config.database.enabled) return;
     if (engine === "postgres" || engine === "mariadb" || engine === "mongodb") return;
-    const msg =
-        engine === "sqlite"
-            ? "database.engine 'sqlite' cannot host accounts/stats; set enabled: false for local leaderboard, or engine: postgres|mariadb|mongodb"
-            : `database.engine '${engine}' is not supported`;
+    const msg = engine === "sqlite"
+        ? "database.engine 'sqlite' cannot host accounts/stats; set enabled: false for local leaderboard, or engine: postgres|mariadb|mongodb"
+        : `database.engine '${engine}' is not supported`;
     console.error(msg);
     throw new Error(msg);
 }
@@ -624,6 +628,109 @@ function isLoopbackHost(hostPort: string): boolean {
         || host === "0.0.0.0";
 }
 
+/** True when `game.url` / publicAddress still points at the private game manager port. */
+function regionNeedsColocatedPlayerUrl(
+    region: NonNullable<ConfigType["regions"][string]>,
+    gameManagerPort: number,
+): boolean {
+    const pa = (region.publicAddress ?? "").trim();
+    if (!pa && !(region.url ?? "").trim()) return true;
+    if (pa && (isLoopbackHost(pa) || pa.endsWith(`:${gameManagerPort}`))) return true;
+    if (pa && isPlaceholderPlayerHost(regionAddressHostname(pa))) return true;
+    if (pa && isDockerBridgeIpv4(regionAddressHostname(pa))) return true;
+    const url = (region.url ?? "").trim();
+    if (!url) return false;
+    try {
+        const u = new URL(url.includes("://") ? url : `http://${url}`);
+        if (isLoopbackHost(u.hostname)) return true;
+        if (isPlaceholderPlayerHost(u.hostname)) return true;
+        if (isDockerBridgeIpv4(u.hostname)) return true;
+        if (u.port === String(gameManagerPort)) return true;
+    } catch {
+        return true;
+    }
+    return false;
+}
+
+function resolveColocatedPlayerSite(
+    config: ConfigType,
+    publicHost: string,
+): { hostPort: string; https: boolean } {
+    const tryAbsolute = (raw?: string) => {
+        const text = raw?.trim();
+        if (!text) return null;
+        try {
+            const u = new URL(text.includes("://") ? text : `http://${text}`);
+            if (isLoopbackHost(u.hostname)) return null;
+            if (isPlaceholderPlayerHost(u.hostname)) return null;
+            if (isDockerBridgeIpv4(u.hostname)) return null;
+            if (u.port === String(config.gameServer.port)) return null;
+            return { hostPort: u.host, https: u.protocol === "https:" };
+        } catch {
+            return null;
+        }
+    };
+
+    const region = config.regions[config.gameServer.thisRegion];
+    const adv = config.advertiseHost?.trim();
+    if (adv && !isLoopbackHost(adv)) {
+        const hostPort = `${adv}:${config.vite.port}`;
+        return { hostPort, https: false };
+    }
+
+    try {
+        const u = new URL(config.oauthRedirectURI);
+        if (
+            !isLoopbackHost(u.hostname)
+            && !isPlaceholderPlayerHost(u.hostname)
+            && u.port !== String(config.gameServer.port)
+        ) {
+            const https = u.protocol === "https:";
+            const defaultPort = https ? 443 : 80;
+            const port = config.vite.port;
+            const hostPort = port === defaultPort ? u.hostname : `${u.hostname}:${port}`;
+            return { hostPort, https };
+        }
+    } catch {
+        // ignore
+    }
+
+    const fromRegion = tryAbsolute(region?.url);
+    if (fromRegion) return fromRegion;
+
+    return { hostPort: `${publicHost}:${config.vite.port}`, https: false };
+}
+
+/**
+ * When API + game + site run on one host, players must use the web entry port
+ * (prod-web / wan-proxy), not :8001. Rewrites stale loopback / manager URLs.
+ */
+function applyColocatedPlayerUrls(config: ConfigType, publicHost: string): void {
+    if (!configRunsFrontend(config) || !configRunsGame(config)) return;
+
+    const regionId = config.gameServer.thisRegion;
+    const region = config.regions[regionId];
+    if (!region || !regionNeedsColocatedPlayerUrl(region, config.gameServer.port)) {
+        return;
+    }
+
+    const site = resolveColocatedPlayerSite(config, publicHost);
+    region.publicAddress = site.hostPort;
+    region.url = `${site.https ? "https" : "http"}://${site.hostPort}`;
+    region.https = site.https;
+
+    console.log(
+        `Player URL for region "${regionId}": ${region.url} `
+            + `(web port ${config.vite.port}; /g/* and /session/ proxied — not :${config.gameServer.port})`,
+    );
+}
+
+function isPrivateLanIpv4(ip: string): boolean {
+    return ip.startsWith("192.168.")
+        || ip.startsWith("10.")
+        || /^172\.(1[6-9]|2\d|3[01])\./.test(ip);
+}
+
 /** Every non-loopback IPv4 this PC can be reached on (LAN, VPN, public NIC). */
 export function playerConnectHosts(): string[] {
     const nets = os.networkInterfaces();
@@ -641,11 +748,8 @@ export function playerConnectHosts(): string[] {
             if (net.internal) continue;
             if (net.address.startsWith("169.254.")) continue;
             if (hostOnlyLan.test(net.address)) continue;
-            const lan =
-                net.address.startsWith("192.168.")
-                || net.address.startsWith("10.")
-                || /^172\.(1[6-9]|2\d|3[01])\./.test(net.address);
-            (lan ? preferred : others).push(net.address);
+            if (isDockerBridgeIpv4(net.address)) continue;
+            (isPrivateLanIpv4(net.address) ? preferred : others).push(net.address);
         }
     }
 
@@ -659,10 +763,145 @@ export function playerConnectHosts(): string[] {
     return hosts;
 }
 
+export type BroadcastInterface = {
+    name: string;
+    address: string;
+    isPrimaryLan: boolean;
+};
+
+/**
+ * Enumerate every active non-loopback IPv4 interface that can receive traffic
+ * for `bindHost` (all LAN, Wi-Fi, Ethernet, VPN, and virtual adapters).
+ */
+export function listBroadcastInterfaces(bindHost = "0.0.0.0"): BroadcastInterface[] {
+    const trimmed = bindHost.trim();
+    const bindsAll = !trimmed || trimmed === "0.0.0.0" || trimmed === "::" || trimmed === "[::]";
+    if (!bindsAll) {
+        if (isLoopbackHost(trimmed)) return [];
+        return [{
+            name: "bind",
+            address: trimmed,
+            isPrimaryLan: isPrivateLanIpv4(trimmed),
+        }];
+    }
+
+    const nets = os.networkInterfaces();
+    const primary: BroadcastInterface[] = [];
+    const secondary: BroadcastInterface[] = [];
+    const virtualName = /vmware|vbox|virtualbox|docker|wsl|loopback|bluetooth|host-only|default switch/i;
+    const hostOnlyLan = /^192\.168\.(56|57|58|59|142|154)\./;
+
+    for (const [name, addrs] of Object.entries(nets)) {
+        if (!addrs) continue;
+        const isVirtual = virtualName.test(name);
+        for (const net of addrs) {
+            const family = String(net.family);
+            if (family !== "IPv4" && family !== "4") continue;
+            if (net.internal) continue;
+            if (net.address.startsWith("169.254.")) continue;
+            const isPrimary = !isVirtual && !hostOnlyLan.test(net.address) && isPrivateLanIpv4(net.address);
+            const entry: BroadcastInterface = {
+                name,
+                address: net.address,
+                isPrimaryLan: isPrimary,
+            };
+            (isPrimary ? primary : secondary).push(entry);
+        }
+    }
+
+    const seen = new Set<string>();
+    const result: BroadcastInterface[] = [];
+    for (const item of [...primary, ...secondary]) {
+        if (seen.has(item.address)) continue;
+        seen.add(item.address);
+        result.push(item);
+    }
+    return result;
+}
+
+const PUBLIC_IP_ENDPOINTS = [
+    "https://api4.ipify.org?format=text",
+    "https://ipv4.icanhazip.com",
+    "https://checkip.amazonaws.com",
+];
+
+/** Resolve this machine's public WAN IPv4 address (returns null if offline/unreachable). */
+export async function fetchPublicWanIp(timeoutMs = 2500): Promise<string | null> {
+    const ipv4Re = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+    const probe = async (url: string): Promise<string> => {
+        const res = await fetch(url, {
+            signal: AbortSignal.timeout(timeoutMs),
+            headers: { Accept: "text/plain", "User-Agent": "survev-fireteam-dev" },
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = (await res.text()).trim();
+        if (!ipv4Re.test(text)) throw new Error("Not IPv4");
+        return text;
+    };
+
+    try {
+        return await Promise.any(PUBLIC_IP_ENDPOINTS.map((u) => probe(u)));
+    } catch {
+        return null;
+    }
+}
+
+export function formatBroadcastUrls(opts: {
+    port: number;
+    https?: boolean;
+    bindHost?: string;
+    advertiseHost?: string;
+    publicWanIp?: string | null;
+    arrow?: string;
+}): string[] {
+    const scheme = opts.https ? "https" : "http";
+    const p = opts.arrow ?? "  ➜  ";
+    const bindHost = opts.bindHost ?? "0.0.0.0";
+    const lines: string[] = [];
+
+    lines.push(`${p}Local:   ${scheme}://localhost:${opts.port}/  (${scheme}://127.0.0.1:${opts.port}/)`);
+
+    const ifaces = listBroadcastInterfaces(bindHost);
+    if (ifaces.length > 0) {
+        for (const iface of ifaces) {
+            lines.push(`${p}LAN:     ${scheme}://${iface.address}:${opts.port}/  [${iface.name}]`);
+        }
+    } else if (isLoopbackHost(bindHost) && bindHost !== "0.0.0.0") {
+        lines.push(`${p}LAN:     disabled (bound to ${bindHost})`);
+    } else {
+        lines.push(`${p}LAN:     no active LAN IPv4 adapter detected`);
+    }
+
+    const adv = opts.advertiseHost?.trim();
+    if (adv && !ifaces.some((i) => i.address === adv) && adv !== opts.publicWanIp) {
+        lines.push(`${p}Host:    ${scheme}://${adv}:${opts.port}/  [advertiseHost]`);
+    }
+
+    if (opts.publicWanIp) {
+        lines.push(
+            `${p}WAN:     ${scheme}://${opts.publicWanIp}:${opts.port}/  [Public WAN — forward TCP ${opts.port}]`,
+        );
+    } else {
+        lines.push(
+            `${p}WAN:     unavailable (offline or blocked — forward TCP ${opts.port} on router)`,
+        );
+    }
+
+    return lines;
+}
+
 /** Prefer a real LAN/WAN NIC so remote clients get a reachable game address. */
 function advertiseHost(fromConfig?: string): string {
+    const fromEnv = process.env.SURVEV_ADVERTISE_HOST?.trim();
+    if (fromEnv) {
+        const host = regionAddressHostname(fromEnv);
+        if (host && !isLoopbackHost(host) && !isDockerBridgeIpv4(host)) return host;
+    }
     const fromFile = fromConfig?.trim();
-    if (fromFile) return fromFile;
+    if (fromFile) {
+        const host = regionAddressHostname(fromFile);
+        if (!isLoopbackHost(host) && !isDockerBridgeIpv4(host)) return host;
+    }
     return playerConnectHosts()[0] ?? "127.0.0.1";
 }
 
@@ -860,7 +1099,11 @@ export function getConfig(isProduction: boolean, dir: string) {
         if (localConfig.rateLimitsEnabled === undefined) config.rateLimitsEnabled = true;
         if (!hostOverridden.api) config.apiServer.host = "127.0.0.1";
         if (!hostOverridden.game) config.gameServer.host = "127.0.0.1";
-        if (!hostOverridden.vite) config.vite.host = "127.0.0.1";
+        // One-port panels (Docker / Pelican) proxy to 0.0.0.0; nginx-on-host keeps web on loopback.
+        if (!hostOverridden.vite) {
+            const bind = (localConfig.bind ?? config.bind ?? "").trim();
+            config.vite.host = bind === "0.0.0.0" || bind === "::" ? bind : "127.0.0.1";
+        }
     } else {
         if (localConfig.debug?.enabled === undefined) config.debug.enabled = true;
         if (localConfig.rateLimitsEnabled === undefined) config.rateLimitsEnabled = false;
@@ -921,8 +1164,7 @@ export function getConfig(isProduction: boolean, dir: string) {
 
     if (!config.gameServer.apiServerUrl) {
         if (roleNeedsRemoteApiUrl(config.instanceRole)) {
-            const msg =
-                `game.enabled without api.enabled requires game.apiUrl `
+            const msg = `game.enabled without api.enabled requires game.apiUrl `
                 + `(or apiUrl) pointing at your master API host`;
             console.error(msg);
             throw new Error(msg);
@@ -968,6 +1210,8 @@ export function getConfig(isProduction: boolean, dir: string) {
         if (!region.l10n) region.l10n = `index-${id}`;
     }
 
+    applyColocatedPlayerUrls(config, publicHost);
+
     const googleLogin = !!(
         config.secrets.GOOGLE_CLIENT_ID && config.secrets.GOOGLE_SECRET_ID
     );
@@ -996,15 +1240,6 @@ export function getConfig(isProduction: boolean, dir: string) {
         config.regions.local.publicAddress ??= `${publicHost}:${config.gameServer.port}`;
         // API → game manager is always on-machine; never use LAN/WAN address here.
         config.regions.local.address = `127.0.0.1:${config.gameServer.port}`;
-        // A loopback game.url is the private manager, not an address other PCs can open.
-        // Players use the website port; it tunnels the match socket.
-        const liveRegion =
-            config.regions[config.gameServer.thisRegion] ?? config.regions.local;
-        if (liveRegion && isLoopbackHost(liveRegion.publicAddress ?? "")) {
-            const playerHost = `${publicHost}:${config.vite.port}`;
-            liveRegion.publicAddress = playerHost;
-            liveRegion.url = `http://${playerHost}`;
-        }
         // Vite proxies game WS at /g/<port>/play and sets X-Real-IP.
         config.apiServer.proxyIPHeader ??= "X-Real-IP";
         config.gameServer.proxyIPHeader ??= "X-Real-IP";
@@ -1036,9 +1271,9 @@ export function getConfig(isProduction: boolean, dir: string) {
     ].filter(Boolean).join("+");
     console.log(
         `Services: ${services || "none"}`
-        + (roleNeedsRemoteApiUrl(config.instanceRole)
-            ? ` (API at ${config.gameServer.apiServerUrl})`
-            : ""),
+            + (roleNeedsRemoteApiUrl(config.instanceRole)
+                ? ` (API at ${config.gameServer.apiServerUrl})`
+                : ""),
     );
 
     return config;

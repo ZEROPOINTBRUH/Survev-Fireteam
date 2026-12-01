@@ -1,7 +1,7 @@
 import { Socket } from "node:net";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv, PluginOption, type ServerOptions } from "vite";
-import { getConfig } from "../config.ts";
+import { fetchPublicWanIp, formatBroadcastUrls, getConfig } from "../config.ts";
 import pkgJson from "../package.json" with { type: "json" };
 import { GIT_VERSION } from "../server/src/utils/gitRevision.ts";
 import { stripBlockPlugin } from "../shared/utils/stripBlockPlugin.ts";
@@ -49,14 +49,12 @@ export default defineConfig(({ mode }) => {
 
     const Config = getConfig(!isDev, "");
 
-    const viteConnect =
-        Config.vite.host === "0.0.0.0" || Config.vite.host === "::"
-            ? "127.0.0.1"
-            : Config.vite.host;
-    const apiConnect =
-        Config.apiServer.host === "0.0.0.0" || Config.apiServer.host === "::"
-            ? "127.0.0.1"
-            : Config.apiServer.host;
+    const viteConnect = Config.vite.host === "0.0.0.0" || Config.vite.host === "::"
+        ? "127.0.0.1"
+        : Config.vite.host;
+    const apiConnect = Config.apiServer.host === "0.0.0.0" || Config.apiServer.host === "::"
+        ? "127.0.0.1"
+        : Config.apiServer.host;
 
     process.env.VITE_TURNSTILE_SCRIPT = "";
     if (Config.secrets.TURNSTILE_SITE_KEY) {
@@ -91,12 +89,79 @@ export default defineConfig(({ mode }) => {
 
     const argvPortIdx = process.argv.indexOf("--port");
     const cliPort = argvPortIdx >= 0 ? Number(process.argv[argvPortIdx + 1]) : 0;
-    const viteInternalPort = cliPort === 3100 ? 3100 : 0;
+    const argvHostIdx = process.argv.indexOf("--host");
+    const cliHost = argvHostIdx >= 0 ? (process.argv[argvHostIdx + 1] ?? "") : "";
+    const configuredInternalPort = Config.vite.internalPort || 3100;
+    const isInternalProxyMode = isDev && (
+        cliPort === configuredInternalPort
+        || cliPort === 3100
+        || cliHost === "127.0.0.1"
+    );
+    const viteInternalPort = isInternalProxyMode ? configuredInternalPort : 0;
     const publicVitePort = Config.vite.port;
+
+    if (isDev) {
+        let resolvedWanIp: string | null | undefined;
+        const wanIpPromise = fetchPublicWanIp().then((ip) => {
+            resolvedWanIp = ip;
+            return ip;
+        });
+
+        plugins.push({
+            name: "survev-broadcast-urls",
+            configureServer(server) {
+                server.printUrls = () => {
+                    const bindHost = Config.vite.host || "0.0.0.0";
+                    const header = isInternalProxyMode
+                        ? `  Game ready on port ${publicVitePort} (proxied via wan-proxy -> internal Vite 127.0.0.1:${viteInternalPort})`
+                        : `  Game ready on port ${publicVitePort}`;
+                    console.log(header);
+
+                    if (resolvedWanIp !== undefined) {
+                        for (
+                            const line of formatBroadcastUrls({
+                                port: publicVitePort,
+                                bindHost,
+                                advertiseHost: Config.advertiseHost,
+                                publicWanIp: resolvedWanIp,
+                                arrow: "  ➜  ",
+                            })
+                        ) {
+                            console.log(line);
+                        }
+                        return;
+                    }
+
+                    const localAndLan = formatBroadcastUrls({
+                        port: publicVitePort,
+                        bindHost,
+                        advertiseHost: Config.advertiseHost,
+                        publicWanIp: null,
+                        arrow: "  ➜  ",
+                    }).filter((l) => !l.includes("WAN:"));
+                    for (const line of localAndLan) {
+                        console.log(line);
+                    }
+                    void wanIpPromise.then((wanIp) => {
+                        if (wanIp) {
+                            console.log(
+                                `  ➜  WAN:     http://${wanIp}:${publicVitePort}/  [Public WAN — forward TCP ${publicVitePort}]`,
+                            );
+                        } else {
+                            console.log(
+                                `  ➜  WAN:     unavailable (offline or blocked — forward TCP ${publicVitePort} on router)`,
+                            );
+                        }
+                    });
+                };
+            },
+        });
+    }
 
     const serverOptions: ServerOptions = {
         port: viteInternalPort || Config.vite.port,
-        host: Config.vite.host,
+        strictPort: isInternalProxyMode,
+        host: isInternalProxyMode ? "127.0.0.1" : Config.vite.host,
         // Allow opening the site via LAN/WAN IP, not only localhost.
         allowedHosts: true,
         // Internal Vite (:3100) is behind wan-proxy on :3000 — HMR must use the public port.
@@ -112,7 +177,9 @@ export default defineConfig(({ mode }) => {
             // this redirects /stats to /stats/
             // because vite is cringe and does not work without trailing slashes at the end of paths 😭
             "^/stats(?!/$).*": {
-                target: `http://${viteConnect}:${Config.vite.port}`,
+                target: `http://${isInternalProxyMode ? "127.0.0.1" : viteConnect}:${
+                    viteInternalPort || Config.vite.port
+                }`,
                 rewrite: (path) => path.replace(/^\/stats(?!\/$).*/, "/stats/"),
                 changeOrigin: true,
                 secure: false,

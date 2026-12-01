@@ -83,11 +83,11 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi) {
     const socialShareBlock = $("#social-share-block");
     const newsBlock = $("#news-block");
 
-    // Team mobile link
+    // Team mobile link (Join Game by code/link)
     $("#btn-join-team").on("click", () => {
         $("#server-warning").css({ display: "block", opacity: 0 }).html("");
         teamMobileLinkInput.val("");
-        teamMobileLink.css("display", "block");
+        teamMobileLink.css("display", "flex");
         teamMobileLinkDesc.css("display", "block");
         teamMobileLinkWarning.css("display", "none");
         startMenuWrapper.css("display", "none");
@@ -95,6 +95,9 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi) {
         socialShareBlock.css("display", "none");
         $("#right-column").css("display", "none");
         $("#specops-lb-sidebar").css("display", "none");
+        $(".specops-hub-center").addClass("specops-hub-center--team");
+        $(".specops-menu-stage").addClass("specops-menu-stage--team");
+        setTimeout(() => teamMobileLinkInput.trigger("focus"), 20);
         return false;
     });
     $("#btn-team-mobile-link-leave").on("click", () => {
@@ -105,6 +108,8 @@ function setupModals(inputBinds: InputBinds, inputBindUi: InputBindUi) {
         socialShareBlock.css("display", "block");
         $("#right-column").css("display", "block");
         $("#specops-lb-sidebar").css("display", "flex");
+        $(".specops-hub-center").removeClass("specops-hub-center--team");
+        $(".specops-menu-stage").removeClass("specops-menu-stage--team");
         return false;
     });
 

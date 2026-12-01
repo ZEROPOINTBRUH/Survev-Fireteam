@@ -4,16 +4,16 @@ import { util } from "../../shared/utils/util.ts";
 import { v2 } from "../../shared/utils/v2.ts";
 
 import type { MapDefKey } from "../../shared/defs/mapDefs.ts";
-import type { Locale } from "./ui/localization.ts";
 import {
     advancedDefaultsForQuality,
     clampRenderScale,
     COMMUNITY_ANNOUNCEMENT_VERSION,
     defaultRenderScaleForQuality,
     detectRecommendedQuality,
-    parseGraphicsQuality,
     type GraphicsQuality,
+    parseGraphicsQuality,
 } from "./graphicsQuality.ts";
+import type { Locale } from "./ui/localization.ts";
 
 type AimStyle = "locked" | "anywhere";
 

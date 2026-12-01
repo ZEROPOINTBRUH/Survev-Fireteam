@@ -39,7 +39,9 @@ function connect(url: string): Promise<WebSocket> {
     if (!hostOk || !protoOk) {
         return Promise.reject(new Error(`refusing non-local websocket: ${parsed.hostname}`));
     }
-    const safeUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ""}${parsed.pathname}${parsed.search}`;
+    const safeUrl = `${parsed.protocol}//${parsed.hostname}${
+        parsed.port ? `:${parsed.port}` : ""
+    }${parsed.pathname}${parsed.search}`;
     return new Promise((resolve, reject) => {
         const ws = new WebSocket(safeUrl);
         ws.binaryType = "arraybuffer";

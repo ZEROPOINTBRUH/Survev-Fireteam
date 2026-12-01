@@ -1,16 +1,21 @@
-import { upgradeWebSocket, websocket } from "hono/bun";
 import { Cron } from "croner";
 import { Hono } from "hono";
+import { upgradeWebSocket, websocket } from "hono/bun";
 import { getCookie } from "hono/cookie";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
 import { randomUUID } from "node:crypto";
 import pkgJson from "../../../package.json" with { type: "json" };
-import { type FindGameResponse, type PublicGamesResponse, type SiteInfoRes, zFindGameBody } from "../../../shared/types/api.ts";
-import { Config, loadedConfigPath, playerConnectHosts } from "../config.ts";
+import {
+    type FindGameResponse,
+    type PublicGamesResponse,
+    type SiteInfoRes,
+    zFindGameBody,
+} from "../../../shared/types/api.ts";
+import { Config, fetchPublicWanIp, formatBroadcastUrls, loadedConfigPath } from "../config.ts";
+import { appendClientLog, appendClientLogs } from "../utils/clientLogStore.ts";
 import { GIT_VERSION } from "../utils/gitRevision.ts";
 import { logErrorToWebhook } from "../utils/logger.ts";
-import { appendClientLog, appendClientLogs } from "../utils/clientLogStore.ts";
 import { isBehindProxy } from "../utils/proxyCheck.ts";
 import { HTTPRateLimit } from "../utils/rateLimit.ts";
 import { getFindGamePlayerData } from "./apiHelpers.ts";
@@ -18,15 +23,15 @@ import { getHonoIp, verifyTurnsStile } from "./apiHelpers.ts";
 import { server } from "./apiServer.ts";
 import { deleteExpiredSessions, validateSessionToken } from "./auth/index.ts";
 import { rateLimitMiddleware, validateParams } from "./auth/middleware.ts";
+import { initAccountsDatabase } from "./db/index.ts";
+import { backupLocalMatchDatabase, drainLocalMatchStore } from "./db/localMatchStore.ts";
 import type { SessionTableSelect, UsersTableSelect } from "./db/schema.ts";
-import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
 import { adminRouter } from "./routes/admin.ts";
+import { cleanupOldLogs, isBanned } from "./routes/private/ModerationRouter.ts";
 import { PrivateRouter } from "./routes/private/private.ts";
 import { StatsRouter } from "./routes/stats/StatsRouter.ts";
 import { AuthRouter } from "./routes/user/AuthRouter.ts";
 import { UserRouter } from "./routes/user/UserRouter.ts";
-import { backupLocalMatchDatabase, drainLocalMatchStore } from "./db/localMatchStore.ts";
-import { initAccountsDatabase } from "./db/index.ts";
 
 export type Context = {
     Variables: {
@@ -349,16 +354,21 @@ server.logger.info(`Listening on ${Config.apiServer.host}:${Config.apiServer.por
 server.logger.info("Press Ctrl+C to exit.");
 {
     const sitePort = Config.vite.port;
-    const hosts = playerConnectHosts();
-    server.logger.info(`This PC: http://127.0.0.1:${sitePort}`);
-    if (hosts.length) {
-        server.logger.info(
-            `Other PCs on your networks: ${hosts.map((ip) => `http://${ip}:${sitePort}`).join("  ")}`,
-        );
-    }
-    server.logger.info(
-        `Internet players: forward only TCP ${sitePort} to this PC (not 8000/8001/9000+), then open http://YOUR_PUBLIC_IP:${sitePort}`,
-    );
+    const bindHost = Config.vite.host || "0.0.0.0";
+    void fetchPublicWanIp().then((publicWanIp) => {
+        server.logger.info(`Game broadcast URLs (port ${sitePort}):`);
+        for (
+            const line of formatBroadcastUrls({
+                port: sitePort,
+                bindHost,
+                advertiseHost: Config.advertiseHost,
+                publicWanIp,
+                arrow: "  -> ",
+            })
+        ) {
+            server.logger.info(line);
+        }
+    });
 }
 
 // Take today's backup on boot (no-op if already present), then prune >90d copies.

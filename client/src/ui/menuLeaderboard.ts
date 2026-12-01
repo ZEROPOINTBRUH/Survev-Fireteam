@@ -1,9 +1,6 @@
 import $ from "jquery";
 import { MapId } from "../../../shared/gameConfig.ts";
-import {
-    LEADERBOARD_DEFAULT_COUNT,
-    type LeaderboardResponse,
-} from "../../../shared/types/stats.ts";
+import { LEADERBOARD_DEFAULT_COUNT, type LeaderboardResponse } from "../../../shared/types/stats.ts";
 import { api } from "../api.ts";
 import { helpers } from "../helpers.ts";
 import type { Localization } from "./localization.ts";
@@ -34,6 +31,11 @@ export class MenuLeaderboard {
         sidebar.on("click", ".specops-lb-view-all", (e) => {
             e.preventDefault();
             window.open(leaderboardUrl(this.team), "_blank");
+            return false;
+        });
+        sidebar.on("click", "#specops-lb-refresh", (e) => {
+            e.preventDefault();
+            void this.refresh();
             return false;
         });
     }
@@ -71,13 +73,33 @@ export class MenuLeaderboard {
         void this.refresh();
     }
 
-    private entryName(row: LeaderboardResponse): string {
-        if ("usernames" in row) {
-            if (row.members?.length) return row.members.join(" · ");
+    private entryPrimaryName(row: LeaderboardResponse): string {
+        if ("username" in row && row.username?.trim()) {
+            return row.username.trim();
+        }
+        if ("usernames" in row && row.usernames.length) {
             return row.usernames.join(" · ");
         }
-        if (row.members?.length) return row.members.join(" · ");
-        return row.username;
+        if (row.members?.length) {
+            return row.members.join(" · ");
+        }
+        return "Unknown";
+    }
+
+    private formatDifficultyTag(raw?: string): { key: string; short: string; full: string } | null {
+        const key = (raw ?? "").trim().toLowerCase();
+        switch (key) {
+            case "recruit":
+                return { key, short: "REC", full: "Recruit" };
+            case "regular":
+                return { key, short: "REG", full: "Regular" };
+            case "hardened":
+                return { key, short: "HRD", full: "Hardened" };
+            case "veteran":
+                return { key, short: "VET", full: "Veteran" };
+            default:
+                return null;
+        }
     }
 
     /** Highest rounds first; fastest elapsed time breaks ties. */
@@ -111,29 +133,60 @@ export class MenuLeaderboard {
             const time = row.time ? helpers.formatTime(row.time) : "—";
             const members = row.members?.filter(Boolean) ?? [];
             const isTeam = showTeams && members.length > 0;
+            const podiumClass = rank === 1
+                ? " is-gold"
+                : rank === 2
+                ? " is-silver"
+                : rank === 3
+                ? " is-bronze"
+                : "";
+            const diff = this.formatDifficultyTag(row.difficulty);
+
             const item = $("<li/>", {
-                class: `specops-lb-entry${isTeam ? " is-team" : ""}`,
+                class: `specops-lb-entry${isTeam ? " is-team" : ""}${podiumClass}`,
             });
-            item.append($("<span/>", { class: "specops-lb-rank", text: String(rank) }));
+            item.append(
+                $("<span/>", {
+                    class: "specops-lb-rank",
+                    text: String(rank),
+                }),
+            );
+
+            const primaryName = this.entryPrimaryName(row);
+            const joinedMembers = members.join(" · ");
             const playerCell = $("<span/>", { class: "specops-lb-player" });
-            if (isTeam) {
-                playerCell.append(
+            const titleLine = $("<span/>", { class: "specops-lb-name-row" });
+            titleLine.append(
+                $("<span/>", {
+                    class: "specops-lb-team-name",
+                    text: primaryName,
+                    title: isTeam && joinedMembers ? `${primaryName} (${joinedMembers})` : primaryName,
+                }),
+            );
+            if (diff) {
+                titleLine.append(
                     $("<span/>", {
-                        class: "specops-lb-team-name",
-                        text: this.entryName(row),
+                        class: `specops-lb-diff specops-lb-diff--${diff.key}`,
+                        text: diff.short,
+                        title: diff.full,
                     }),
                 );
+            }
+            playerCell.append(titleLine);
+
+            if (isTeam) {
+                const metaText = joinedMembers && joinedMembers !== primaryName
+                    ? joinedMembers
+                    : (members.length === 1 ? "1 operator" : `${members.length} operators`);
                 playerCell.append(
                     $("<span/>", {
                         class: "specops-lb-team-meta",
-                        text: members.length === 1
-                            ? "1 operator"
-                            : `${members.length} operators`,
+                        text: metaText,
+                        title: joinedMembers || undefined,
                     }),
                 );
-            } else {
-                playerCell.append(document.createTextNode(this.entryName(row)));
             }
+
             item.append(playerCell);
             item.append($("<span/>", { class: "specops-lb-rounds", text: waves }));
             item.append($("<span/>", { class: "specops-lb-time", text: time }));
@@ -146,6 +199,8 @@ export class MenuLeaderboard {
         const controller = new AbortController();
         this.fetchAbort = controller;
         const gen = ++this.fetchGen;
+        const refreshBtn = $("#specops-lb-refresh");
+        refreshBtn.addClass("is-spinning");
 
         $("#specops-lb-status").text(
             this.localization.translate("index-leaderboard-loading"),
@@ -175,11 +230,15 @@ export class MenuLeaderboard {
             const data = (await res.json()) as LeaderboardResponse[];
             if (controller.signal.aborted || gen !== this.fetchGen) return;
             this.renderEntries(data);
-        } catch (err) {
+        } catch (_err) {
             if (controller.signal.aborted || gen !== this.fetchGen) return;
             $("#specops-lb-status").text(
                 this.localization.translate("index-leaderboard-unavailable"),
             );
+        } finally {
+            if (gen === this.fetchGen) {
+                refreshBtn.removeClass("is-spinning");
+            }
         }
     }
 }

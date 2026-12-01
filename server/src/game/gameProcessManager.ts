@@ -9,18 +9,9 @@ import { util } from "../../../shared/utils/util.ts";
 import { Config, maxPlayersForMap, teamSizeForMode } from "../config.ts";
 import { validateSquadName } from "../utils/badWords.ts";
 import { ServerLogger } from "../utils/logger.ts";
-import {
-    type FindGamePrivateBody,
-    type ServerGameConfig,
-    type SpectateGamePrivateBody,
-} from "../utils/types.ts";
+import { type FindGamePrivateBody, type ServerGameConfig, type SpectateGamePrivateBody } from "../utils/types.ts";
 import type { SpectateTokenData } from "./game.ts";
-import {
-    type GameData,
-    type JoinTokensAppliedMsg,
-    type ProcessMsg,
-    ProcessMsgType,
-} from "./ipcTypes.ts";
+import { type GameData, type JoinTokensAppliedMsg, type ProcessMsg, ProcessMsgType } from "./ipcTypes.ts";
 
 let procFile: string;
 
@@ -482,9 +473,9 @@ export class GameProcessManager {
                         && seatsLeft(proc) >= partySize
                         && game.teamMode === body.teamMode
                         && teamSizeForMode(
-                            game.teamMode,
-                            game.squadSize ?? Config.maxSquadSize,
-                        ) === requestedTeamSize
+                                game.teamMode,
+                                game.squadSize ?? Config.maxSquadSize,
+                            ) === requestedTeamSize
                         && (specOps
                             ? specOpsMapMatches(body.mapName, game.mapName)
                             : game.mapName === body.mapName)

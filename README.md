@@ -4,7 +4,7 @@ Open-source **Spec Ops** wave survival fork of [Survev](https://github.com/surve
 
 - Fireteam release: **2.0** — see `client/public/changelogRec.html`
 - Upstream base: Survev **0.4.3**
-- Discord: https://discord.gg/vsUKsPFXQa
+- Discord: https://discord.gg/PfNJs4NbQZ
 - Wiki: https://survev.wiki.gg/
 - Repo: https://github.com/ZEROPOINTBRUH/Survev-Fireteam
 
@@ -29,6 +29,21 @@ Players should only ever hit **one** TCP port. Everything else stays on `127.0.0
 - **Production:** copy `scripts/nginx-survev.conf.example`, terminate TLS on nginx, and keep API/game/match processes bound to localhost. Details in `HOSTING.md`.
 
 If friends open `:8000` or `:8001` directly, joins and leaderboards will break (missing proxy paths and client IP headers).
+
+### One port on a game panel (Docker / allocated port)
+
+`bun run start` serves the built site from **`scripts/prod-web.ts`**. It is the same idea as dev wan-proxy: one listener on **`client.port`** (config → `vite.port`) proxies `/api`, `/session/`, `/team_v2`, `/ptc`, and `/g/<match>/`.
+
+Checklist when the host only gives you **one** public port:
+
+1. Set **`client.port`** (or `vite.port`) to the port the panel forwards into the container (often the panel’s **internal** port, not 80 on the public URL).
+2. Set **`bind: "0.0.0.0"`** (or `client.host: "0.0.0.0"`) so the web process accepts connections from the panel proxy — live mode defaults to `127.0.0.1` only when `bind` is omitted.
+3. Set **`game.url`** to the URL **players** open (`https://your.domain` or `http://ip:port`), **not** `http://…:8001`. Same for **`oauthRedirectURI`** when you use OAuth. Optionally set **`advertiseHost`** to your domain or WAN IP.
+4. Leave **API/game/match** on localhost (**8000**, **8001**, **9000+**). Do not publish them in the panel.
+5. In Docker/Pelican, set **`advertiseHost`** to your **public** IP/domain (`207.225.26.215`) or env **`SURVEV_ADVERTISE_HOST`** — not the container’s `172.18.x` address.
+6. Use one **`survev-config.hjson`** at the repo root; delete or sync `client/survev-config.hjson` so `bun run build` does not bake a stale `local` region.
+
+On boot you should see a log line like `Player URL for region … (web port X; … proxied — not :8001)`. If join still fails, open the browser devtools **Network → WS** and confirm match traffic goes to `/g/9000/...` on the **same host** as the page, not `:8001` or `:9000` directly.
 
 ## Requirements
 

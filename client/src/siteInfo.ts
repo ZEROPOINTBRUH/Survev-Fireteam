@@ -6,9 +6,10 @@ import { api } from "./api.ts";
 import type { ConfigManager } from "./config.ts";
 import { device } from "./device.ts";
 import {
-    resolveServerId,
-    serverRegistry,
-} from "./serverRegistry.ts";
+    regionAddressHostname,
+    shouldAdvertiseViaPageOrigin,
+} from "../../shared/utils/playerHost.ts";
+import { resolveServerId, serverRegistry } from "./serverRegistry.ts";
 import type { Localization } from "./ui/localization.ts";
 
 export { defaultServerId, resolveServerId, serverRegistry } from "./serverRegistry.ts";
@@ -38,7 +39,9 @@ export class SiteInfo {
             const name = (data.name && String(data.name).trim())
                 || (data.l10n ? this.localization.translate(data.l10n) : "")
                 || region;
-            const elm = `<option value='${region}' data-l10n='${data.l10n || ""}' data-label='${name}'>${name}</option>`;
+            const elm = `<option value='${region}' data-l10n='${
+                data.l10n || ""
+            }' data-label='${name}'>${name}</option>`;
             mainSelector.append(elm);
             teamSelector.append(elm);
         }
@@ -128,12 +131,12 @@ export class SiteInfo {
                 || region;
 
             if (data.address) {
+                const advertised = String(data.address);
+                const usePageHost = IS_DEV
+                    || shouldAdvertiseViaPageOrigin(advertised, window.location.hostname);
                 serverRegistry[region] = {
-                    https: IS_DEV ? false : !!data.https,
-                    // Vite DEV: keep matchmaking on the site proxy, ignore live CDN hosts.
-                    address: IS_DEV
-                        ? (window.location.host || data.address)
-                        : data.address,
+                    https: usePageHost ? window.location.protocol === "https:" : !!data.https,
+                    address: usePageHost ? window.location.host : advertised,
                     l10n: data.l10n || "",
                     name: data.name || label,
                 };
@@ -152,7 +155,9 @@ export class SiteInfo {
                 let sel = root.children(`option[value="${region}"]`);
                 if (!sel.length) {
                     root.append(
-                        `<option value='${region}' data-l10n='${data.l10n || ""}' data-label='${label}'>${label}</option>`,
+                        `<option value='${region}' data-l10n='${
+                            data.l10n || ""
+                        }' data-label='${label}'>${label}</option>`,
                     );
                     sel = root.children(`option[value="${region}"]`);
                 }

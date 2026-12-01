@@ -1,4 +1,5 @@
-import "@taufik-nurrohman/color-picker";
+// @ts-expect-error - package ships no types; ESM build exports CP as default
+import ColorPicker from "@taufik-nurrohman/color-picker";
 import $ from "jquery";
 
 import type { GameObjectDef } from "../../../shared/defs/gameObjectDefs.ts";
@@ -325,7 +326,7 @@ export class LoadoutMenu {
             });
             const container = document.getElementById("color-picker");
 
-            this.picker = new window.CP(container, false, container);
+            this.picker = new (window.CP ?? ColorPicker)(container, false, container);
             this.picker.self.classList.add("static");
 
             this.picker.on("change", (color: string) => {

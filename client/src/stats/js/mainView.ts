@@ -24,7 +24,8 @@ export class MainView {
     loading = false;
     error = false;
     data = {} as Partial<
-        LeaderboardRequest & {
+        Omit<LeaderboardRequest, "teamMode"> & {
+            teamMode: LeaderboardRequest["teamMode"] | "solo" | "duo" | "squad";
             data: {
                 username: string;
                 usernames: string[];

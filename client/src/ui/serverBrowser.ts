@@ -1,5 +1,5 @@
 import $ from "jquery";
-import { MapDefs, type MapDefKey } from "../../../shared/defs/mapDefs.ts";
+import { type MapDefKey, MapDefs } from "../../../shared/defs/mapDefs.ts";
 import { GameConfig, MapId, TeamMode } from "../../../shared/gameConfig.ts";
 import type { PublicGameInfo, PublicGamesResponse } from "../../../shared/types/api.ts";
 import { api } from "../api.ts";
@@ -73,7 +73,9 @@ export class ServerBrowser {
             })
             .catch(() => {
                 this.list.html(
-                    `<div class="server-browser-empty">${this.localization.translate("index-server-browser-error")}</div>`,
+                    `<div class="server-browser-empty">${
+                        this.localization.translate("index-server-browser-error")
+                    }</div>`,
                 );
             });
     }
@@ -95,11 +97,15 @@ export class ServerBrowser {
             const time = `${mins}:${secs.toString().padStart(2, "0")}`;
             return `<div class="server-browser-row">
                 <div class="server-browser-info">
-                    <span class="server-browser-map">${mapName}</span>
-                    <span class="server-browser-mode">${mode}</span>
-                    <span class="server-browser-players">${g.players}/${g.maxPlayers}</span>
-                    <span class="server-browser-time">${time}</span>
-                    <span class="server-browser-region">${g.region}</span>
+                    <div class="server-browser-primary">
+                        <span class="server-browser-map">${mapName}</span>
+                        <span class="server-browser-mode">${mode}</span>
+                    </div>
+                    <div class="server-browser-meta">
+                        <span class="server-browser-players">${g.players}/${g.maxPlayers}</span>
+                        <span class="server-browser-time">${time}</span>
+                        <span class="server-browser-region">${g.region.toUpperCase()}</span>
+                    </div>
                 </div>
                 <a class="btn-darken menu-option server-browser-join" data-game-id="${g.gameId}" data-l10n="index-server-browser-join">Join</a>
             </div>`;

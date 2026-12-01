@@ -1,13 +1,13 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { eq, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { Config } from "../../config.ts";
+import type { SpectateGamePrivateRes } from "../../utils/types.ts";
 import { server } from "../apiServer.ts";
 import { db } from "../db/index.ts";
 import { bannedIpsTable, matchDataTable, usersTable } from "../db/schema.ts";
 import { hashIp } from "./private/ModerationRouter.ts";
-import type { SpectateGamePrivateRes } from "../../utils/types.ts";
 
 const COOKIE = "survev_admin";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -319,18 +319,20 @@ adminRouter.post("/admin/api/spectate", async (c) => {
     if (!name) return c.json({ error: "missing_name" }, 400);
     const origin = new URL(c.req.url).origin;
     const hits: Array<{ region: string; mapName: string; url: string }> = [];
-    await Promise.all(Object.entries(server.regions).map(async ([id, region]) => {
-        if (!region.isAlive) return;
-        const res = await region.fetch<SpectateGamePrivateRes>("api/spectate_game", {
-            filter: { type: "player_name", value: name },
-        }).catch(() => undefined);
-        for (const player of res?.players ?? []) {
-            const link = new URL(origin);
-            link.searchParams.set("u", Buffer.from(player.data.urls.join(",")).toString("base64"));
-            link.searchParams.set("jt", player.data.joinToken);
-            hits.push({ region: id, mapName: player.mapName, url: link.toString() });
-        }
-    }));
+    await Promise.all(
+        Object.entries(server.regions).map(async ([id, region]) => {
+            if (!region.isAlive) return;
+            const res = await region.fetch<SpectateGamePrivateRes>("api/spectate_game", {
+                filter: { type: "player_name", value: name },
+            }).catch(() => undefined);
+            for (const player of res?.players ?? []) {
+                const link = new URL(origin);
+                link.searchParams.set("u", Buffer.from(player.data.urls.join(",")).toString("base64"));
+                link.searchParams.set("jt", player.data.joinToken);
+                hits.push({ region: id, mapName: player.mapName, url: link.toString() });
+            }
+        }),
+    );
     return c.json({ hits });
 });
 
