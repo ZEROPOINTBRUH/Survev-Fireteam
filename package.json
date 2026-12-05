@@ -40,7 +40,7 @@
     "hjson": "^3.2.2",
     "tsx": "^4.23.15"
   },
-  "packageManager": "pnpm@12.25.1",
+  "packageManager": "pnpm@12.26.0",
   "pnpm": {
     "overrides": {
       "undici": ">=6.29.1",
