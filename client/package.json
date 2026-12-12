@@ -14,7 +14,7 @@
     "@taufik-nurrohman/color-picker": "2.4.4",
     "bootstrap": "^5.3.9",
     "ejs": "^7.0.0",
-    "hono": "^4.13.19",
+    "hono": "^5.0.0",
     "jquery": "^4.0.0",
     "pixi.js-legacy": "^7.4.3",
     "slugify": "^1.6.9"
